@@ -1,5 +1,6 @@
 import "server-only";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { sha256Hex } from "@/lib/server/password";
 
 export function env(): CloudflareEnv {
   return getCloudflareContext().env;
@@ -12,17 +13,39 @@ export class HttpError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 
+export const SESSION_COOKIE = "__Host-fm_session";
+
+/** Reads the login session token from the request's Cookie header. */
+export function sessionToken(req: Request): string | null {
+  const cookie = req.headers.get("cookie");
+  if (!cookie) return null;
+  for (const part of cookie.split(";")) {
+    const [k, ...v] = part.trim().split("=");
+    if (k === SESSION_COOKIE) return v.join("=") || null;
+  }
+  return null;
+}
+
 /**
- * Identity comes from Cloudflare Access (Zero Trust) which sits in front of the
- * Worker and injects the verified e-mail header. The user must also exist and be
- * active in the `users` table, which assigns the role.
- * For local development only, ALLOW_DEV_AUTH=true uses DEV_USER_EMAIL.
+ * Identity comes from, in order:
+ *  1. Cloudflare Access (Zero Trust), if it sits in front of the Worker and injects the verified e-mail header;
+ *  2. the app's own e-mail + password login (session cookie, see lib/server/auth.ts);
+ *  3. for local development only, ALLOW_DEV_AUTH=true uses DEV_USER_EMAIL.
+ * The user must also exist and be active in the `users` table, which assigns the role.
  */
 export async function requireUser(req: Request, roles?: Role[]): Promise<User> {
   const e = env();
   let email = req.headers.get("cf-access-authenticated-user-email");
+  if (!email) {
+    const token = sessionToken(req);
+    if (token) {
+      const s = await e.DB.prepare("SELECT email FROM auth_sessions WHERE token_hash = ? AND expires_at > datetime('now')")
+        .bind(await sha256Hex(token)).first<{ email: string }>();
+      if (s) email = s.email;
+    }
+  }
   if (!email && e.ALLOW_DEV_AUTH === "true") email = e.DEV_USER_EMAIL;
-  if (!email) throw new HttpError(401, "Not signed in (Cloudflare Access required)");
+  if (!email) throw new HttpError(401, "Not signed in");
   const row = await e.DB.prepare("SELECT email, display_name, role FROM users WHERE email = ? AND active = 1")
     .bind(email.toLowerCase()).first<{ email: string; display_name: string | null; role: Role }>();
   if (!row) throw new HttpError(403, "Account not authorised for FaceMetrics");

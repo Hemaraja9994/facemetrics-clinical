@@ -10,6 +10,10 @@ export async function api<T>(path: string, init?: RequestInit & { json?: unknown
     credentials: "same-origin",
     cache: "no-store",
   });
+  // Not signed in: go to the sign-in page and come back afterwards.
+  if (res.status === 401 && !path.startsWith("/api/auth/") && typeof window !== "undefined" && !["/login", "/setup"].includes(window.location.pathname)) {
+    window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+  }
   const text = await res.text();
   const data = text ? JSON.parse(text) : null;
   if (!res.ok) throw new Error((data && data.error) || `Request failed (${res.status})`);
