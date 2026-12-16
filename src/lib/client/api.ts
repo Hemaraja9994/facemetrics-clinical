@@ -12,6 +12,9 @@ export async function api<T>(path: string, init?: RequestInit & { json?: unknown
   });
   const text = await res.text();
   const data = text ? JSON.parse(text) : null;
+  if (res.status === 401 && typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {
+    window.location.href = `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+  }
   if (!res.ok) throw new Error((data && data.error) || `Request failed (${res.status})`);
   return data as T;
 }

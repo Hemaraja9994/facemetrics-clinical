@@ -18,6 +18,10 @@
   "vars": {
     // Set to "true" ONLY for local development. In production, identity comes from Cloudflare Access.
     "ALLOW_DEV_AUTH": "false",
+    // "password" = the app's own email + password login (free). "access" = Cloudflare Access.
+    // First admin password: set a one-time secret with `npx wrangler secret put SETUP_CODE`,
+    // then use "First-time setup" on the login page.
+    "AUTH_MODE": "password",
     "RETENTION_DAYS_DEFAULT": "3650"
   }
 }

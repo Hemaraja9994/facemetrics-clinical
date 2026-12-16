@@ -8,6 +8,8 @@ interface __BaseEnv_CloudflareEnv {
 	ASSETS: Fetcher;
 	RETENTION_DAYS_DEFAULT: "3650";
 	ALLOW_DEV_AUTH: string;
+	AUTH_MODE?: string;
+	SETUP_CODE?: string;
 	DEV_USER_EMAIL: string;
 	NEXTJS_ENV: string;
 }
