@@ -6,6 +6,7 @@ import type { Landmark, QualityReport, ViewId } from "@/lib/types";
 import { blendshapeMap, getImageLandmarker, getVideoLandmarker } from "@/lib/client/mediapipe";
 import { meshToLandmarks, MODEL_VERSION } from "@/lib/landmarks/fromMesh";
 import { VIEW_LABELS } from "@/lib/modules/registry";
+import { detectCard } from "@/lib/calibration/card";
 import { Camera, SwitchCamera } from "lucide-react";
 import { QualityChecklist, QualityMeter } from "@/components/QualityChecklist";
 
@@ -50,6 +51,8 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
   const [override, setOverride] = useState("");
   const [showOverride, setShowOverride] = useState(false);
   const lastFace = useRef<NormLm[] | null>(null);
+  const [card, setCard] = useState<"none" | "found" | "tilted">("none");
+  const cardCanvas = useRef<HTMLCanvasElement | null>(null);
 
   // Start camera
   useEffect(() => {
@@ -106,7 +109,7 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
 
   // Analysis loop (~8 fps)
   useEffect(() => {
-    let raf = 0, last = 0, stop = false;
+    let raf = 0, last = 0, lastCard = 0, stop = false;
     const loop = async (t: number) => {
       if (stop) return;
       raf = requestAnimationFrame(loop);
@@ -135,6 +138,17 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
       const r = evaluateQuality({ view, frameW: W, frameH: H, faces, blendshapes: blendshapeMap(res), stats });
       setReport(r);
       drawOverlay(overlayRef.current, W, H, f, view);
+      // Look for the printed calibration card about once a second, on an 800-pixel frame.
+      if (t - lastCard > 1000) {
+        lastCard = t;
+        const cc = (cardCanvas.current ??= document.createElement("canvas"));
+        const kc = Math.min(1, 800 / W);
+        cc.width = Math.round(W * kc); cc.height = Math.round(H * kc);
+        const c2 = cc.getContext("2d", { willReadFrequently: true })!;
+        c2.drawImage(v, 0, 0, cc.width, cc.height);
+        const found = detectCard(c2.getImageData(0, 0, cc.width, cc.height).data, cc.width, cc.height);
+        setCard(found ? (found.tilted ? "tilted" : "found") : "none");
+      }
     };
     raf = requestAnimationFrame(loop);
     return () => { stop = true; cancelAnimationFrame(raf); };
@@ -180,6 +194,11 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
           <span className="font-semibold">{VIEW_LABELS[view]}</span>
           <span>{report ? `Quality ${report.score}%` : "…"}</span>
         </div>
+        {card !== "none" && (
+          <div className={`absolute right-3 top-14 rounded-full px-3 py-1 text-xs font-semibold text-white ${card === "found" ? "bg-emerald-700/90" : "bg-[#c2410c]/90"}`} role="status">
+            {card === "found" ? "Calibration card found" : "Card tilted: hold it flat to the camera"}
+          </div>
+        )}
         {(status || topHint) && (
           <div className={`absolute bottom-0 left-0 right-0 px-4 py-3 text-center text-lg font-semibold ${status ? "bg-[#3b1d9e]/85 text-white" : "bg-[#c2410c] text-white"}`}>
             {status || topHint}
