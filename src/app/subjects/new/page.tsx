@@ -1,0 +1,50 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { api } from "@/lib/client/api";
+
+const REGIONS = ["South India", "North India", "East India", "West India", "Central India", "North-East India", "Other / outside India", "Prefer not to say"];
+
+export default function NewSubject() {
+  const router = useRouter();
+  const [f, setF] = useState({ age_years: "", sex: "unspecified", ancestry_region: "", family_origin_region: "", skin_tone: "", previous_surgery: "", trauma: "", medical_history: "", consent_photography: false, consent_research: false, consent_publication: false, retention_years: "10" });
+  const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
+  const set = (k: string, v: unknown) => setF((p) => ({ ...p, [k]: v }));
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault(); setErr(""); setBusy(true);
+    try {
+      const r = await api<{ id: string }>("/api/subjects", { method: "POST", json: { ...f, age_years: f.age_years ? Number(f.age_years) : undefined, retention_years: Number(f.retention_years) } });
+      router.push(`/subjects/${r.id}`);
+    } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  }
+
+  return (
+    <form onSubmit={submit} className="mx-auto max-w-3xl space-y-5">
+      <h1 className="h1">Register subject</h1>
+      <p className="text-sm text-slate-600">A pseudonymous ID (FM-XXXXXX) is generated automatically. Do <strong>not</strong> enter names, phone numbers, addresses or hospital numbers.</p>
+      <section className="card grid gap-4 sm:grid-cols-3">
+        <div><label className="label">Age (years)</label><input className="input" type="number" min={0} max={120} value={f.age_years} onChange={(e) => set("age_years", e.target.value)} /></div>
+        <div><label className="label">Sex</label><select className="input" value={f.sex} onChange={(e) => set("sex", e.target.value)}><option value="unspecified">Unspecified</option><option value="F">Female</option><option value="M">Male</option><option value="other">Other</option></select></div>
+        <div><label className="label">Skin tone (Fitzpatrick)</label><select className="input" value={f.skin_tone} onChange={(e) => set("skin_tone", e.target.value)}><option value="">—</option>{["I", "II", "III", "IV", "V", "VI"].map((x) => <option key={x}>{x}</option>)}</select></div>
+        <div><label className="label">Geographic / ancestral background (voluntary)</label><select className="input" value={f.ancestry_region} onChange={(e) => set("ancestry_region", e.target.value)}><option value="">—</option>{REGIONS.map((x) => <option key={x}>{x}</option>)}</select></div>
+        <div className="sm:col-span-2"><label className="label">Region of family origin (voluntary)</label><input className="input" value={f.family_origin_region} onChange={(e) => set("family_origin_region", e.target.value)} placeholder="e.g. Dakshina Kannada" /></div>
+      </section>
+      <section className="card grid gap-4">
+        <div><label className="label">Previous surgery</label><textarea className="input" rows={2} value={f.previous_surgery} onChange={(e) => set("previous_surgery", e.target.value)} /></div>
+        <div><label className="label">Trauma</label><textarea className="input" rows={2} value={f.trauma} onChange={(e) => set("trauma", e.target.value)} /></div>
+        <div><label className="label">Relevant medical history</label><textarea className="input" rows={2} value={f.medical_history} onChange={(e) => set("medical_history", e.target.value)} /></div>
+      </section>
+      <section className="card space-y-2 text-sm">
+        <h2 className="h2">Consent & retention</h2>
+        <label className="flex gap-2"><input type="checkbox" checked={f.consent_photography} onChange={(e) => set("consent_photography", e.target.checked)} /> Written consent for clinical photography obtained (required)</label>
+        <label className="flex gap-2"><input type="checkbox" checked={f.consent_research} onChange={(e) => set("consent_research", e.target.checked)} /> Consent for use of de-identified data in research</label>
+        <label className="flex gap-2"><input type="checkbox" checked={f.consent_publication} onChange={(e) => set("consent_publication", e.target.checked)} /> Consent for publication of images</label>
+        <div className="max-w-xs"><label className="label mt-2">Retention period (years)</label><input className="input" type="number" min={1} max={30} value={f.retention_years} onChange={(e) => set("retention_years", e.target.value)} /></div>
+      </section>
+      {err && <p className="text-sm text-red-700">{err}</p>}
+      <button className="btn-primary" disabled={busy || !f.consent_photography}>{busy ? "Saving…" : "Register"}</button>
+    </form>
+  );
+}

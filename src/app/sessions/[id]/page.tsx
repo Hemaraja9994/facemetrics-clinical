@@ -1,0 +1,97 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { api, imageUrl } from "@/lib/client/api";
+import { MODULE_BY_ID, VIEW_LABELS } from "@/lib/modules/registry";
+import type { ModuleId, ViewId } from "@/lib/types";
+
+interface Img { id: string; view: ViewId; captured_at: string; quality_passed: number; override_reason: string | null }
+interface Finding { key: string; value: string | null; entered_by: string; created_at: string }
+interface Data { session: { id: string; subject_id: string; module: ModuleId; timepoint: string; days_from_surgery: number | null; procedure: string | null; indication: string | null }; images: Img[]; findings: Finding[] }
+
+export default function SessionPage() {
+  const { id } = useParams<{ id: string }>();
+  const [d, setD] = useState<Data | null>(null);
+  const [err, setErr] = useState("");
+  const load = () => api<Data>(`/api/sessions/${id}`).then(setD).catch((e) => setErr(e.message));
+  useEffect(() => {
+    let alive = true;
+    api<Data>(`/api/sessions/${id}`).then((x) => alive && setD(x)).catch((e) => alive && setErr(e.message));
+    return () => { alive = false; };
+  }, [id]);
+
+  if (!d) return <p className={err ? "text-red-700" : "text-slate-500"}>{err || "Loading…"}</p>;
+  const mod = MODULE_BY_ID[d.session.module];
+  const latest: Record<string, Finding> = {};
+  for (const f of d.findings) latest[f.key] = f; // ordered by time: last wins
+
+  async function saveFinding(key: string, value: string) {
+    await api(`/api/sessions/${id}/findings`, { method: "POST", json: { key, value } });
+    load();
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="h1">{mod.name} · {d.session.timepoint}{d.session.days_from_surgery !== null ? ` (day ${d.session.days_from_surgery})` : ""}</h1>
+          <p className="text-sm text-slate-600">Session <span className="font-mono">{d.session.id}</span> · Subject <Link className="underline" href={`/subjects/${d.session.subject_id}`}>{d.session.subject_id}</Link>{d.session.procedure ? ` · ${d.session.procedure}` : ""}</p>
+        </div>
+        <a className="btn-secondary" href={`/api/sessions/${id}/export`}>Export JSON</a>
+      </div>
+      {mod.status !== "active" && <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">This module is in <b>{mod.status}</b> status: photographs and findings are recorded, but only some measurements are automated.</p>}
+
+      <section className="card">
+        <h2 className="h2 mb-3">Standard views</h2>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {mod.views.map((v) => {
+            const imgs = d.images.filter((i) => i.view === v);
+            const last = imgs[imgs.length - 1];
+            return (
+              <div key={v} className="rounded-md border border-slate-200 p-2 text-sm">
+                <div className="mb-1 font-medium">{VIEW_LABELS[v]}</div>
+                {last ? (
+                  <Link href={`/images/${last.id}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={imageUrl(last.id)} alt={VIEW_LABELS[v]} className="aspect-[4/3] w-full rounded bg-slate-100 object-cover" />
+                  </Link>
+                ) : <div className="flex aspect-[4/3] items-center justify-center rounded bg-slate-100 text-xs text-slate-400">not captured</div>}
+                <div className="mt-2 flex items-center justify-between">
+                  <Link href={`/sessions/${id}/capture/${v}`} className="text-teal-800 underline">{last ? "Retake" : "Capture"}</Link>
+                  {last && <span className={`text-xs ${last.quality_passed ? "text-emerald-700" : "text-amber-700"}`}>{last.quality_passed ? "quality passed" : "override"}</span>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="card">
+        <h2 className="h2 mb-1">Surgeon-entered findings</h2>
+        <p className="mb-3 text-xs text-slate-500">Each save is kept with name and time; earlier values remain in the history.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {mod.findings.map((f) => <FindingField key={`${f.key}:${latest[f.key]?.created_at ?? ""}`} def={f} current={latest[f.key]} onSave={(v) => saveFinding(f.key, v)} />)}
+        </div>
+        {mod.cautions.length > 0 && <ul className="mt-4 list-disc pl-5 text-xs text-slate-600">{mod.cautions.map((c) => <li key={c}>{c}</li>)}</ul>}
+      </section>
+    </div>
+  );
+}
+
+function FindingField({ def, current, onSave }: { def: { key: string; label: string; type: string; options?: string[] }; current?: Finding; onSave: (v: string) => Promise<void> }) {
+  const [v, setV] = useState(current?.value ?? "");
+  return (
+    <div>
+      <label className="label">{def.label}</label>
+      <div className="flex gap-2">
+        {def.type === "select" ? <select className="input" value={v} onChange={(e) => setV(e.target.value)}><option value="">—</option>{def.options!.map((o) => <option key={o}>{o}</option>)}</select>
+          : def.type === "boolean" ? <select className="input" value={v} onChange={(e) => setV(e.target.value)}><option value="">—</option><option>yes</option><option>no</option></select>
+          : <input className="input" value={v} onChange={(e) => setV(e.target.value)} />}
+        <button type="button" className="btn-secondary" disabled={v === (current?.value ?? "")} onClick={() => onSave(v)}>Save</button>
+      </div>
+      {current && <p className="mt-1 text-xs text-slate-500">by {current.entered_by}, {current.created_at}</p>}
+    </div>
+  );
+}

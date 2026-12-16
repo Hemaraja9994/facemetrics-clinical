@@ -1,0 +1,286 @@
+                                       FACIAL SURGICAL
+                                      MEASUREMENT GUIDE
+ AI-ready landmark definitions and measurement framework
+
+
+
+ Modules: Otoplasty • Blepharoplasty & brow lift • Face & neck lift • Lip augmentation
+
+ Prepared as a handoff reference for AI facial analysis application development.
+
+
+
+
+ The generated overview artwork is illustrative only. Use the landmark definitions and cautions in this document—not text or numeric targets
+ embedded in the artwork—as the technical specification.
+
+
+ Core rule: store landmarks as coordinates and measurements as derived values. Do not report absolute millimetres from an
+ uncalibrated photograph. Use a scale reference or validated 3D/depth capture.
+
+
+
+AI facial measurement reference • Draft for clinical/developer review                                                                          1
+ Global image acquisition & data schema
+ Capture frontal neutral, bilateral 45° and bilateral profile views. Use consistent camera distance, focal length, height, lighting,
+ head pose, and patient expression. Avoid wide-angle selfie images. Primary gaze and relaxed lips are the default unless a
+ dynamic test is specified.
+
+ Data object                      Fields to store
+
+ Landmark                         ID; anatomical name; abbreviation; patient side; required view; definition; x/y (and z for 3D); visibility;
+                                  confidence; model version
+
+ Measurement                      Name; endpoint landmark IDs; formula; unit; side; view; calibration status; value; confidence; protocol
+                                  version
+
+ Session                          Pseudonymous subject ID; date/time; surgery module; pre/post timepoint; camera metadata;
+                                  consent/retention status
+
+ Review                           Clinician correction; reviewer; timestamp; reason; audit history
+
+
+ Units: mm only with calibration; degrees for angles; ratios or normalized coordinates for uncalibrated 2D. Define patient-right/left
+ consistently. Flag low-confidence or occluded points and allow clinician correction.
+
+ Reference values: values vary by population, age, sex, facial morphology, and measurement protocol. Store validated
+ reference data separately from aesthetic goals; do not hard-code one ideal for all patients.
+
+
+
+
+AI facial measurement reference • Draft for clinical/developer review                                                                           2
+ 1. Otoplasty
+ Capture frontal and bilateral oblique/profile views with both ears fully visible; remove hair obstruction. Use an ear crop for
+ annotation. Mark landmarks on the pinna itself.
+
+ Landmark / code                              Definition for annotation
+
+ Sa – superior helix point                    Highest point of the auricular helix in the selected view.
+
+ Lob – inferior lobule point                  Lowest point of the soft-tissue lobule.
+
+ Tr – tragion                                 Notch/point at the superior margin of the tragus; follow a fixed annotation convention.
+
+ Apex of antihelix                            Most prominent superior antihelical point; record as a contour landmark if the apex is not
+                                              discrete.
+
+ Helix root / attachment                      Where the helix joins the cranial auricular region; clinician-labelled due to variation.
+
+ Measurements
+ Feature                             Definition / computation                                              Cautions
+
+ Auricular height                    Sa → Lob; vertical component in frontal view or defined               Specify image axis and view.
+                                     maximum height
+
+ Auricular width                     Most anterior → most posterior pinna points                           Maximum width; view-dependent.
+
+ Auricular prominence                Ear surface to local head/mastoid reference plane at                  Best with calibrated 3D; document
+                                     upper, middle, lower thirds                                           three levels.
+
+ Helix-to-head distance              Posterior helix contour to adjacent head surface at                   Use repeatable level locations.
+                                     predefined levels
+
+ Bilateral difference                Absolute R–L difference; optionally normalize by bilateral            Report each feature separately;
+                                     mean                                                                  natural asymmetry exists.
+
+ Shape / antihelix                   Clinician-annotated contour or shape descriptors                      Avoid reducing complex shape to
+                                                                                                           one unvalidated number.
+
+ Do not hard-code: a universal ear projection, ear angle, or surgical target. Record surgeon-selected target separately from
+ measured baseline.
+
+
+
+
+AI facial measurement reference • Draft for clinical/developer review                                                                          3
+ 2. Blepharoplasty & brow lift
+ Use a frontal image in primary gaze with neutral forehead expression. Add downgaze, upgaze, and gentle closure only for
+ specified functional assessments.
+
+ Landmark / code                              Definition
+
+ En / Ex                                      Endocanthion / exocanthion: medial and lateral canthi of each eye.
+
+ Pupil / corneal reflex centre                Centre of pupil or corneal light reflex in primary gaze; choose one protocol and retain it.
+
+ ULM / LLM                                    Upper / lower eyelid margin at the vertical pupil axis.
+
+ Brow medial / central / lateral              Three reproducible points or contour samples; define anatomical sampling rule in annotation
+                                              guide.
+
+ Measurements
+ Feature                           Definition / endpoints                                       Implementation note
+
+ MRD1                              Corneal light reflex centre → upper lid margin               Primary gaze; calibrated scale
+                                                                                                recommended.
+
+ MRD2                              Corneal light reflex centre → lower lid margin               Same axis and gaze as MRD1.
+
+ Palpebral fissure height          ULM → LLM at pupil axis; can be derived as MRD1 +            Store direct and derived values distinctly.
+                                   MRD2 when protocol is consistent
+
+ Palpebral fissure width           En → Ex                                                      Do not confuse with intercanthal distance.
+
+ Intercanthal distance             Right En → left En                                           Frontal, level head pose.
+
+ Brow position                     Coordinates/height of medial, central, lateral brow          There is no single universal brow-height
+                                   points relative to a defined reference line                  definition; state the reference.
+
+ Brow contour /                    Curve points and R–L coordinate differences                  Track contour and vectors, not just one
+ asymmetry                                                                                      apex.
+
+ Levator excursion                 Upper lid position change between downgaze and               Requires controlled clinical capture;
+ (optional)                        upgaze with frontalis stabilised                             ordinary still photo is insufficient.
+
+ Postoperative tracking: report landmark displacement and side-specific change. Control forehead activation, gaze, and
+ camera alignment.
+
+
+
+
+AI facial measurement reference • Draft for clinical/developer review                                                                         4
+ 3. Face & neck lift
+ Use matched frontal, 45° and profile views. Facial contour, jowl and neck assessments are pose-sensitive; compare only after
+ image registration and quality checks.
+
+ Landmark / code                              Definition
+
+ Tr – tragus                                  Ear landmark for regional reference; define exact tragal point.
+
+ Go – gonion region                           Soft-tissue point/region over mandibular angle; often contour-defined rather than a sharply
+                                              visible point.
+
+ Me – menton                                  Lowest midline point of the chin in frontal/profile convention.
+
+ Sn – subnasale                               Junction of columella base and upper lip.
+
+ Gn – gnathion (optional)                     Anterior-inferior chin point; use a consistent cephalometric convention.
+
+ Measurements & features
+ Feature                            Definition / computation                                         Cautions
+
+ Lower facial height                Sn → Me                                                          Calibrated linear measurement.
+
+ Jawline contour                    Curve from mandibular angle region toward Me                     AI segmentation + clinician review; not
+                                                                                                     a single linear lift distance.
+
+ Jowl contour                       Soft-tissue contour in pre-jowl/jowl region relative to          Use matched views and region/curve
+                                    defined mandibular contour                                       metrics.
+
+ Cervicomental angle                Angle between submental tangent and anterior neck                Profile view; specify tangent
+                                    tangent, with vertex at submental junction                       construction and head position.
+
+ Neck contour                       Annotated midline/lateral contour; clinician-defined band        Aesthetic scoring requires a validated
+                                    locations if present                                             rubric.
+
+ Longitudinal                       Change in selected landmarks/contour after rigid pose            Report vectors, absolute change, and
+ displacement                       alignment                                                        confidence.
+
+ Important: do not calculate a claimed “lift amount” from unregistered before/after images. Head rotation, lighting, expression,
+ weight change, and camera distance can mimic change.
+
+
+
+
+AI facial measurement reference • Draft for clinical/developer review                                                                          5
+ 4. Lip augmentation
+ Capture frontal neutral for width and symmetry; profile/oblique for projection. Standardise lip posture, dental support, and
+ expression across timepoints.
+
+ Landmark / code                              Definition
+
+ Sn – subnasale                               Midline junction of columella base and upper lip.
+
+ Ls – labrale superius                        Most anterior point of upper vermilion in profile; in frontal annotation, define the central upper
+                                              vermilion border/Cupid’s bow convention.
+
+ Li – labrale inferius                        Most anterior point of lower vermilion in profile; define central lower vermilion border in
+                                              frontal view.
+
+ Sto – stomion                                Midline point where upper and lower lips meet when gently closed; if lips parted, annotate
+                                              upper/lower stomion separately.
+
+ Ch – cheilion                                Right and left oral commissures.
+
+ Cph – Cupid’s bow peaks                      Left and right peaks of the upper vermilion; specify exact contour convention.
+
+ Me – menton                                  Lowest midline chin point, used as a lower facial reference.
+
+ Measurements
+ Feature                            Definition / endpoints                                          Notes
+
+ Lip width                          Right Ch → left Ch                                              Frontal neutral.
+
+ Upper vermilion height             Upper vermilion border → Sto at midline; optionally             Define central vs lateral measurements.
+                                    sample paramedian sites
+
+ Lower vermilion height             Sto → lower vermilion border at midline                         Same posture at each visit.
+
+ Upper:lower ratio                  Central upper height / central lower height                     Descriptive ratio, not universal ideal.
+
+ Cupid’s bow                        Peak coordinates, peak-to-peak width, central valley            Contour-based features.
+                                    position
+
+ Philtral length                    Sn → Ls/defined upper-lip landmark                              Define endpoint convention.
+
+ Lip projection                     Profile Ls and Li relative to a specified reference plane       Do not mix reference planes across
+                                                                                                    visits.
+
+ Commissure asymmetry               Vertical/horizontal offsets of each Ch from facial midline      Rest and smile are separate tasks.
+
+ Augmentation record: separate baseline, early postoperative, and settled follow-up. A photograph cannot reliably infer injected
+ volume, tissue thickness, or implant dimensions.
+
+
+
+
+AI facial measurement reference • Draft for clinical/developer review                                                                              6
+ Developer validation checklist
+ Requirement                        Implementation / validation
+
+ Landmark manual                    Create a detailed annotation atlas with point definitions, view requirements, positive/negative
+                                    examples, and patient-side convention.
+
+ Reliability                        Use multiple trained annotators; calculate intra-/inter-rater agreement and repeatability.
+
+ Accuracy                           Report landmark error in pixels and calibrated mm; stratify by point, view, and image quality.
+
+ Robustness                         Test across age, skin tone, facial morphology, eyewear, makeup, hair obstruction, and
+                                    postoperative swelling/scarring.
+
+ Clinician-in-loop                  Overlay points, confidence, manual correction, and audit history.
+
+ Privacy                            Use informed consent, secure storage, pseudonymous identifiers, access controls, and clear
+                                    retention/deletion policy.
+
+ Clinical claims                    Keep outputs descriptive and reviewed. Validate any diagnostic, predictive, or treatment-planning
+                                    function separately.
+
+ Recommended app output
+ For every feature show: value • unit • patient side • view • confidence/quality flag • baseline • follow-up • absolute change •
+ percentage change (only when mathematically meaningful) • annotated overlay toggle • clinician edit control.
+
+ Abbreviation glossary
+ En / Ex                            Endocanthion / Exocanthion
+
+ MRD1 / MRD2                        Marginal reflex distance 1 / 2
+
+ Tr / Go / Me                       Tragus / gonion region / menton
+
+ Sn / Sto / Ch                      Subnasale / stomion / cheilion
+
+ Ls / Li                            Labrale superius / labrale inferius
+
+ ULM / LLM                          Upper / lower eyelid margin
+
+
+
+ This is a developer measurement-definition draft, not a universal surgical norm chart. Final landmark conventions and reference datasets should be
+ approved by facial plastic surgeons and validated before clinical or patient-facing use.
+
+
+
+
+AI facial measurement reference • Draft for clinical/developer review                                                                                 7
+
