@@ -6,13 +6,15 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true },
-  // Patient data – D1 (SQL) for records, R2 for photographs. Create with:
-  //   npx wrangler d1 create facemetrics      → paste the id below
-  //   npx wrangler r2 bucket create facemetrics-photos
+  // Patient data – D1 (SQL) for records; photographs in Workers KV (PHOTOS_KV, no payment
+  // method needed; created automatically on first deploy). To move photos to R2 later, enable R2,
+  // run `npx wrangler r2 bucket create facemetrics-photos` and add:
+  //   "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "facemetrics-photos" }]
+  // The app uses R2 automatically when PHOTOS is bound.
   "d1_databases": [
     { "binding": "DB", "database_name": "facemetrics", "database_id": "111efacb-0635-4ebf-a17f-31105480699a", "migrations_dir": "migrations" }
   ],
-  "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "facemetrics-photos" }],
+  "kv_namespaces": [{ "binding": "PHOTOS_KV" }],
   "vars": {
     // Set to "true" ONLY for local development. In production, identity comes from Cloudflare Access.
     "ALLOW_DEV_AUTH": "false",
