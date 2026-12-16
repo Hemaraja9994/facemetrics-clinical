@@ -8,6 +8,7 @@ import { api } from "@/lib/client/api";
 import { initials } from "@/components/ui";
 import { FaceMetricsMark } from "@/components/graphics";
 import { TEAM_LINE } from "@/lib/team";
+import InstallButton from "@/components/InstallButton";
 
 interface Me { email: string; displayName: string | null; role: string }
 
@@ -171,6 +172,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 </ol>
               </nav>
               <div className="ml-auto flex shrink-0 items-center gap-2">
+                <InstallButton />
                 <Link href="/subjects/new" className="title-action" aria-label="Register a new subject" title="Register a new subject">
                   <Plus className="size-4" aria-hidden /><span className="hidden sm:inline">New subject</span>
                 </Link>
