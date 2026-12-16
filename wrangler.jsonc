@@ -10,7 +10,7 @@
   //   npx wrangler d1 create facemetrics      → paste the id below
   //   npx wrangler r2 bucket create facemetrics-photos
   "d1_databases": [
-    { "binding": "DB", "database_name": "facemetrics", "database_id": "REPLACE_WITH_D1_DATABASE_ID", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "facemetrics", "database_id": "111efacb-0635-4ebf-a17f-31105480699a", "migrations_dir": "migrations" }
   ],
   "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "facemetrics-photos" }],
   "vars": {
