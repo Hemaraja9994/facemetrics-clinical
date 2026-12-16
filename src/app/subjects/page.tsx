@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import ProgressRing from "@/components/progress/ProgressRing";
+import { summariseSession, type SessionProgressRow } from "@/lib/progress/journey";
 import { IdCard, Search, UserPlus } from "lucide-react";
 import { api } from "@/lib/client/api";
 import { ActionLink, IconTile, PageHero } from "@/components/ui";
@@ -19,6 +21,15 @@ export default function Subjects() {
   const [to, setTo] = useState("");
   const [err, setErr] = useState("");
   useEffect(() => { api<Row[]>("/api/subjects").then(setRows).catch((e) => setErr(e.message)); }, []);
+  // Latest session's completion per subject, for the rings.
+  const [ring, setRing] = useState<Map<string, number>>(new Map());
+  useEffect(() => {
+    api<{ sessions: SessionProgressRow[] }>("/api/progress").then((d) => {
+      const m = new Map<string, number>();
+      for (const s of d.sessions) if (!m.has(s.subject_id)) m.set(s.subject_id, summariseSession(s).completion); // newest first
+      setRing(m);
+    }).catch(() => {});
+  }, []);
   const filtered = (rows ?? []).filter((r) => {
     if (q && !r.id.toLowerCase().includes(q.trim().toLowerCase())) return false;
     if (moduleId && !(r.modules ?? "").split(",").includes(moduleId)) return false;
@@ -54,7 +65,7 @@ export default function Subjects() {
       <div className="card md:hidden">
         {!rows ? <p className="text-sm text-muted">Loading…</p> : filtered.length === 0 ? <p className="text-sm text-muted">No subjects.</p> : filtered.map((r) => (
           <div key={r.id} className="list-row">
-            <IconTile icon={IdCard} tone="violet" />
+            {ring.has(r.id) ? <ProgressRing value={ring.get(r.id)!} size={44} label={`Latest session ${Math.round(ring.get(r.id)! * 100)}% complete`} /> : <IconTile icon={IdCard} tone="violet" />}
             <div className="min-w-0 flex-1">
               <Link href={`/subjects/${r.id}`} className="link font-mono">{r.id}</Link>
               <p className="text-xs text-muted">{r.age_years ?? "—"} y · {r.sex} · {r.ancestry_region ?? "—"}</p>
@@ -67,9 +78,10 @@ export default function Subjects() {
       </div>
       <div className="card hidden overflow-x-auto p-0 md:block">
         <table className="data-table">
-          <thead><tr><th>ID</th><th>Age</th><th>Sex</th><th>Background</th><th>Research consent</th><th>Sessions</th><th>Last session</th><th>Retain until</th></tr></thead>
+          <thead><tr><th><span className="sr-only">Latest session progress</span></th><th>ID</th><th>Age</th><th>Sex</th><th>Background</th><th>Research consent</th><th>Sessions</th><th>Last session</th><th>Retain until</th></tr></thead>
           <tbody>{filtered.map((r) => (
             <tr key={r.id}>
+              <td className="w-12">{ring.has(r.id) ? <ProgressRing value={ring.get(r.id)!} size={34} stroke={4} label={`Latest session ${Math.round(ring.get(r.id)! * 100)}% complete`} /> : null}</td>
               <td><Link href={`/subjects/${r.id}`} className="link font-mono">{r.id}</Link></td>
               <td>{r.age_years ?? "—"}</td><td>{r.sex}</td><td>{r.ancestry_region ?? "—"}</td><td>{r.consent_research ? "Yes" : "No"}</td>
               <td><span className="value-pill">{r.session_count}</span></td><td>{formatDate(r.last_session)}</td><td>{formatDate(r.retention_until)}</td>

@@ -10,6 +10,10 @@ import type { ModuleId } from "@/lib/types";
 import { ActionLink, PageHero, StatTile } from "@/components/ui";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import DashboardPanels from "@/components/DashboardPanels";
+import ContinueCard from "@/components/progress/ContinueCard";
+import StudyGlance from "@/components/progress/StudyGlance";
+import ProgressRing from "@/components/progress/ProgressRing";
+import { summariseSession, timepointLabel, type SessionProgressRow } from "@/lib/progress/journey";
 
 interface SessionRow { id: string; subject_id: string; module: ModuleId; timepoint: string; created_at: string; image_count: number }
 interface Me { email: string; displayName: string | null; role: string }
@@ -18,7 +22,9 @@ export default function Dashboard() {
   const [sessions, setSessions] = useState<SessionRow[] | null>(null);
   const [me, setMe] = useState<Me | null>(null);
   const [err, setErr] = useState("");
+  const [progress, setProgress] = useState<Map<string, SessionProgressRow>>(new Map());
   useEffect(() => {
+    api<{ sessions: SessionProgressRow[] }>("/api/progress").then((d) => setProgress(new Map(d.sessions.map((s) => [s.id, s])))).catch(() => {});
     api<Me>("/api/me").then(setMe).catch((e) => setErr(e.message));
     api<SessionRow[]>("/api/sessions").then(setSessions).catch(() => setSessions([]));
   }, []);
@@ -34,6 +40,11 @@ export default function Dashboard() {
         title={name ? `Hello, ${name}` : "Hello"}
         subtitle={<><span className="block text-lg font-semibold">welcome back!</span>{me ? <span className="mt-1 block">Signed in as {me.email} ({me.role})</span> : <span className="mt-1 block">{err || "…"}</span>}</>}
       />
+
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <ContinueCard me={me?.email} />
+        <StudyGlance />
+      </div>
 
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
         <StatTile tone="blue" icon={Layers} label="Sessions" value={sessions ? String(sessions.length) : "—"} />
@@ -57,7 +68,7 @@ export default function Dashboard() {
             <Link key={m.id} href={`/reference#mod-${m.id}`} className="module-tile">
               <span className="module-icon"><ModuleIcon module={m.id} className="size-6" /></span>
               <span className="min-w-0"><span className="block font-semibold leading-tight text-ink">{m.name}</span>
-                <span className="mt-0.5 block text-xs text-muted">{m.views.length} standard views</span></span>
+                <span className="mt-0.5 block text-xs text-muted">{m.views.length} standard views{m.optionalViews?.length ? ` + ${m.optionalViews.length} extra` : ""}</span></span>
             </Link>
           ))}
         </div>
@@ -69,14 +80,16 @@ export default function Dashboard() {
           <div>
             {sessions.map((session) => (
               <div key={session.id} className="list-row">
-                <span className="module-icon size-11 shrink-0"><ModuleIcon module={session.module} className="size-6" /></span>
+                {progress.get(session.id)
+                  ? <ProgressRing value={summariseSession(progress.get(session.id)!).completion} size={44} />
+                  : <span className="module-icon size-11 shrink-0"><ModuleIcon module={session.module} className="size-6" /></span>}
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-semibold text-ink">{MODULE_BY_ID[session.module]?.name ?? session.module}</div>
                   <div className="truncate text-xs text-muted">
                     <Link className="link font-mono" href={`/sessions/${session.id}`}>{session.id}</Link>
                     {" · "}
                     <Link className="link font-mono" href={`/subjects/${session.subject_id}`}>{session.subject_id}</Link>
-                    {" · "}{session.timepoint}
+                    {" · "}{timepointLabel(session.timepoint)}
                   </div>
                 </div>
                 <div className="text-right">

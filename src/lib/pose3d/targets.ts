@@ -15,6 +15,16 @@ export const POSE_TARGETS: Record<ViewId, Pose> = {
   right_lateral: { yaw: 90, pitch: 0, roll: 0 },
   left_lateral: { yaw: -90, pitch: 0, roll: 0 },
   basal: { yaw: 0, pitch: 58, roll: 0 },
+  right_lateral_smile: { yaw: 90, pitch: 0, roll: 0 },
+  posterior: { yaw: 180, pitch: 0, roll: 0 },
+  frontal_pucker: { yaw: 0, pitch: 0, roll: 0 },
+  nose_wrinkle: { yaw: 0, pitch: 0, roll: 0 },
+  eyes_closed: { yaw: 0, pitch: 0, roll: 0 },
+  eyes_closed_tight: { yaw: 0, pitch: 0, roll: 0 },
+  eyes_upgaze: { yaw: 0, pitch: 0, roll: 0 },
+  eyes_squint: { yaw: 0, pitch: 0, roll: 0 },
+  brow_raised: { yaw: 0, pitch: 0, roll: 0 },
+  brow_frown: { yaw: 0, pitch: 0, roll: 0 },
 };
 
 /** One-line positioning instruction for each view, read by the operator. */
@@ -26,6 +36,16 @@ export const POSE_INSTRUCTIONS: Record<ViewId, string> = {
   right_lateral: "Turn the patient a full 90° toward their left, so the right side faces the camera. Only the right eye is seen.",
   left_lateral: "Turn the patient a full 90° toward their right, so the left side faces the camera. Only the left eye is seen.",
   basal: "Tilt the head back until the nose tip sits between the inner eye corners and the eyebrows, so the nostrils and columella are seen.",
+  right_lateral_smile: "Right profile as for the lateral view, with a full natural smile, to show tip droop or an active depressor septi.",
+  posterior: "Patient faces away from the camera, head level. Hold the hair clear so both ears are seen from behind.",
+  frontal_pucker: "Face the camera squarely and pucker the lips as if whistling.",
+  nose_wrinkle: "Face the camera squarely and wrinkle the nose.",
+  eyes_closed: "Close-up of both eyes and brows, framed across. Eyes gently closed, head level.",
+  eyes_closed_tight: "Face the camera squarely and close the eyes as tightly as possible.",
+  eyes_upgaze: "Close-up of both eyes and brows, framed across. Look up as far as possible without moving the head.",
+  eyes_squint: "Close-up of both eyes and brows, framed across. Squint hard.",
+  brow_raised: "Face the camera squarely, framed from hairline to nose tip, and raise the eyebrows as high as possible.",
+  brow_frown: "Face the camera squarely, framed from hairline to nose tip, and frown deeply.",
 };
 
 /** True where the live face mesh gives a usable head pose for this view (not near 90° or chin-up). */

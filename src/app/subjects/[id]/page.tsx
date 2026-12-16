@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { GitCompare, ImageUp, LineChart, ShieldCheck } from "lucide-react";
 import { ModuleIcon } from "@/components/graphics";
@@ -12,6 +12,11 @@ import { IconTile, PageHero, StatTile } from "@/components/ui";
 import { formatDate } from "@/lib/dates";
 import PhotoConsentCard from "@/components/clinical/PhotoConsentCard";
 import { CaseHistoryCard, MonitoringCard, useSubjectClinical } from "@/components/clinical/SubjectRecords";
+import JourneyBar from "@/components/progress/JourneyBar";
+import ProgressRing from "@/components/progress/ProgressRing";
+import RecoveryTimeline from "@/components/progress/RecoveryTimeline";
+import SymmetryMap from "@/components/progress/SymmetryMap";
+import { nextAction, summariseSession, timepointLabel, type SubjectProgressRow } from "@/lib/progress/journey";
 
 interface Subject { id: string; age_years: number | null; sex: string; ancestry_region: string | null; family_origin_region: string | null; skin_tone: string | null; previous_surgery: string | null; trauma: string | null; medical_history: string | null; consent_photography: number; consent_research: number; consent_publication: number; consent_at: string | null; retention_until: string | null }
 interface Session { id: string; module: ModuleId; timepoint: string; days_from_surgery: number | null; procedure: string | null; created_at: string; image_count: number }
@@ -21,9 +26,20 @@ export default function SubjectPage() {
   const router = useRouter();
   const [data, setData] = useState<{ subject: Subject; sessions: Session[] } | null>(null);
   const [err, setErr] = useState("");
-  const [ns, setNs] = useState({ module: "rhinoplasty", timepoint: "pre", days_from_surgery: "", procedure: "", indication: "" });
+  const search = useSearchParams();
+  const tpParam = search.get("tp");
+  const [ns, setNs] = useState({ module: "rhinoplasty", timepoint: tpParam && TIMEPOINTS.includes(tpParam) ? tpParam : "pre", days_from_surgery: "", procedure: "", indication: "" });
   const clinical = useSubjectClinical(id);
-  useEffect(() => { api<{ subject: Subject; sessions: Session[] }>(`/api/subjects/${id}`).then(setData).catch((e) => setErr(e.message)); }, [id]);
+  const [progress, setProgress] = useState<SubjectProgressRow | null>(null);
+  useEffect(() => {
+    api<{ subject: Subject; sessions: Session[] }>(`/api/subjects/${id}`).then((r) => {
+      setData(r);
+      // Follow-up sessions default to the module of the subject's latest session.
+      const last = r.sessions[0]?.module;
+      if (last) setNs((p) => (p.module === "rhinoplasty" ? { ...p, module: last } : p));
+    }).catch((e) => setErr(e.message));
+  }, [id]);
+  useEffect(() => { api<SubjectProgressRow>(`/api/progress?subject=${encodeURIComponent(id)}`).then(setProgress).catch(() => {}); }, [id, clinical.data]);
 
   async function create(e: React.FormEvent) {
     e.preventDefault(); setErr("");
@@ -47,6 +63,8 @@ export default function SubjectPage() {
           <Link href={`/subjects/${id}/import`} className="btn-ghost-dark"><ImageUp className="size-4" aria-hidden /> Import earlier photos</Link>
         </>}
       />
+      <JourneyBar subjectId={id} refreshKey={clinical.data ? 1 : 0} />
+      {progress && progress.sessions.length > 0 && <RecoveryTimeline data={progress} />}
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
         <StatTile tone="blue" label="Age" value={s.age_years === null ? "—" : String(s.age_years)} />
         <StatTile tone="pink" label="Sessions" value={String(data.sessions.length)} />
@@ -55,16 +73,21 @@ export default function SubjectPage() {
       <div className="grid gap-4 lg:grid-cols-3">
         <section id="sessions" className="card text-sm lg:col-span-2">
           <h2 className="h2 mb-1">Sessions</h2>
-          {data.sessions.length === 0 ? <p className="text-muted">No sessions yet.</p> : data.sessions.map((x) => (
-            <div key={x.id} className="list-row">
-              <span className="module-icon size-11"><ModuleIcon module={x.module} className="size-6" /></span>
-              <div className="min-w-0 flex-1">
-                <Link className="link font-mono" href={`/sessions/${x.id}`}>{x.id}</Link>
-                <p className="text-xs text-muted">{MODULE_BY_ID[x.module]?.name} · {x.timepoint} · day {x.days_from_surgery ?? "—"} · {formatDate(x.created_at)}</p>
+          {data.sessions.length === 0 ? <p className="text-muted">No sessions yet. Start one below.</p> : data.sessions.map((x) => {
+            const pr = progress?.sessions.find((p) => p.id === x.id);
+            const sum = pr ? summariseSession(pr) : null;
+            const act = pr && sum && !sum.complete ? nextAction(pr, sum) : null;
+            return (
+              <div key={x.id} className="list-row">
+                {sum ? <ProgressRing value={sum.completion} size={44} label={`${Math.round(sum.completion * 100)}% complete`} /> : <span className="module-icon size-11"><ModuleIcon module={x.module} className="size-6" /></span>}
+                <div className="min-w-0 flex-1">
+                  <Link className="font-semibold text-ink hover:text-brand" href={`/sessions/${x.id}`}>{MODULE_BY_ID[x.module]?.name} · {timepointLabel(x.timepoint)}</Link>
+                  <p className="truncate text-xs text-muted"><span className="font-mono">{x.id}</span> · day {x.days_from_surgery ?? "—"} · {formatDate(x.created_at)}{sum ? ` · ${sum.captured}/${sum.required} views · ${sum.signed ? "signed" : "not signed"}` : ""}</p>
+                </div>
+                {act ? <Link href={act.href} className="value-pill hidden whitespace-nowrap hover:bg-brand hover:text-white sm:inline-flex">{act.label}</Link> : <span className="value-pill">{x.image_count}</span>}
               </div>
-              <span className="value-pill">{x.image_count}</span>
-            </div>
-          ))}
+            );
+          })}
         </section>
         <section id="consent" className="card space-y-2 text-sm">
           <h2 className="h2">Consent & history</h2>
@@ -86,6 +109,7 @@ export default function SubjectPage() {
         </div>
       )}
       {clinical.err && <p className="text-sm text-red-700">{clinical.err}</p>}
+      {data.sessions.length > 0 && <SymmetryMap subjectId={id} />}
       <form onSubmit={create} id="new-session" className="card grid gap-3 sm:grid-cols-5">
         <h2 className="h2 sm:col-span-5">New session</h2>
         <label className="block"><span className="label">Module</span><select className="input" value={ns.module} onChange={(e) => setNs({ ...ns, module: e.target.value })}>{MODULES.map((m) => <option key={m.id} value={m.id}>{m.name}{m.status !== "active" ? ` (${m.status})` : ""}</option>)}</select></label>

@@ -15,6 +15,10 @@ export const PUT = handle(async (req: Request) => {
   const rows: [string, string][] = [];
   if (b.mode !== undefined) { if (b.mode !== "research" && b.mode !== "clinic") throw new HttpError(400, "Unknown mode"); rows.push(["mode", b.mode]); }
   if (b.ai_enabled !== undefined) rows.push(["ai_enabled", b.ai_enabled ? "true" : "false"]);
+  if (b.study_target_n !== undefined) {
+    if (!Number.isInteger(b.study_target_n) || b.study_target_n < 0 || b.study_target_n > 100000) throw new HttpError(400, "Target must be a whole number");
+    rows.push(["study_target_n", String(b.study_target_n)]);
+  }
   for (const k of ["ethics_ref", "institution"] as const) {
     const v = b[k];
     if (v === undefined) continue;

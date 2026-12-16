@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import LandmarkCanvas from "@/components/LandmarkCanvas";
 import MeasurementTable from "@/components/MeasurementTable";
 import { PageHero } from "@/components/ui";
+import JourneyBar from "@/components/progress/JourneyBar";
 import { useBreadcrumb } from "@/components/AppShell";
 import { ViewGlyph } from "@/components/graphics";
 import { Download, FileSpreadsheet, History, Newspaper, Rotate3d } from "lucide-react";
@@ -220,6 +221,7 @@ export default function ImagePage() {
           <button className="btn-ghost-dark" onClick={showAudit}><History className="size-4" aria-hidden /> Audit</button>
         </>}
       />
+      <JourneyBar subjectId={d.image.subject_id} sessionId={d.image.session_id} current="landmarks" refreshKey={`${d.landmarkSets.length}:${d.measurementSet?.id ?? ""}`} />
       {view3d && <FaceMesh3D src={imageUrl(id)} width={d.image.width} height={d.image.height} landmarks={view3d} onClose={() => setView3d(null)} />}
       {publishing && <PublicationExport imageId={id} subjectId={d.image.subject_id} width={d.image.width} height={d.image.height} landmarks={lms} onClose={() => setPublishing(false)} />}
       <div className="lg:hidden"><div className="chip-row">

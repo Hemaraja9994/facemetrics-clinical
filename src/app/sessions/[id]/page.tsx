@@ -13,6 +13,8 @@ import { ModuleIcon, ViewGlyph } from "@/components/graphics";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import SessionRecords from "@/components/clinical/SessionRecords";
 import SessionProms from "@/components/clinical/SessionProms";
+import FaceCompass from "@/components/compass/FaceCompass";
+import JourneyBar from "@/components/progress/JourneyBar";
 
 interface Img { id: string; view: ViewId; captured_at: string; quality_passed: number; override_reason: string | null; source: string | null }
 interface Finding { key: string; value: string | null; entered_by: string; created_at: string }
@@ -50,6 +52,7 @@ export default function SessionPage() {
           <a className="btn-ghost-dark" href={`/api/sessions/${id}/export`}>Export JSON</a>
         </>}
       />
+      <JourneyBar subjectId={d.session.subject_id} sessionId={id} />
       <nav aria-label="On this page" className="chip-row">
         <a className="chip" href="#views">Views</a>
         <a className="chip" href="#findings">Findings</a>
@@ -61,33 +64,21 @@ export default function SessionPage() {
       </nav>
       {mod.status !== "active" && <p className="rounded-2xl bg-amber-50 p-3 text-sm text-amber-900">This module is in <b>{mod.status}</b> status: photographs and findings are recorded, but only some measurements are automated.</p>}
 
-      <CaptureProgress sessionId={id} views={mod.views} captured={new Set(d.images.map((i) => i.view))} />
+      <FaceCompass sessionId={id} views={mod.views} optional={mod.optionalViews} images={d.images} />
 
       <section id="views" className="card">
-        <h2 className="h2 mb-3">Standard views</h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {mod.views.map((v) => {
-            const imgs = d.images.filter((i) => i.view === v);
-            const last = imgs[imgs.length - 1];
-            return (
-              <div key={v} className="view-tile">
-                <div className="mb-1 flex items-center gap-2 font-semibold"><ViewGlyph view={v} className="size-6 text-brand" />{VIEW_LABELS[v]}</div>
-                {last ? (
-                  <Link href={`/images/${last.id}`}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={imageUrl(last.id)} alt={VIEW_LABELS[v]} className="aspect-[4/3] w-full rounded-2xl bg-[#efeaf8] object-cover" />
-                  </Link>
-                ) : <div className="view-empty aspect-[4/3]"><ViewGlyph view={v} className="size-12 opacity-60" /><span>Not captured yet</span></div>}
-                <div className="mt-2 flex items-center justify-between gap-2">
-                  <Link href={`/sessions/${id}/capture/${v}`} className="link">{last ? "Retake" : "Capture"}</Link>
-                  {last && (last.source === "import"
-                    ? <span className="badge-import" title={`Taken ${formatDate(last.captured_at)}`}>Imported, retrospective</span>
-                    : <span className={`value-pill ${last.quality_passed ? "conf-good" : "conf-mid"}`}>{last.source === "upload" ? "uploaded · " : ""}{last.quality_passed ? "quality passed" : "override"}</span>)}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <h2 className="h2">Standard views</h2>
+        <p className="mb-3 text-xs text-muted">After Henderson et al. 2005: {mod.framing.format.toLowerCase()} framing at {mod.framing.ratio}. {mod.framing.crop}</p>
+        <ViewGrid sessionId={id} views={mod.views} images={d.images} />
+        {(mod.optionalViews?.length ?? 0) > 0 && <>
+          <h3 className="mt-5 text-base font-semibold text-ink">Extra views, when indicated</h3>
+          {mod.framing.note && <p className="mb-3 text-xs text-muted">{mod.framing.note}</p>}
+          <ViewGrid sessionId={id} views={mod.optionalViews!} images={d.images} />
+        </>}
+        {[...new Set(d.images.map((i) => i.view))].some((v) => !mod.views.includes(v) && !(mod.optionalViews ?? []).includes(v)) && <>
+          <h3 className="mt-5 text-base font-semibold text-ink">Other photos in this session</h3>
+          <ViewGrid sessionId={id} views={[...new Set(d.images.map((i) => i.view))].filter((v) => !mod.views.includes(v) && !(mod.optionalViews ?? []).includes(v))} images={d.images} />
+        </>}
       </section>
 
       <BilateralSummary images={d.images} measurements={d.measurements ?? {}} />
@@ -146,23 +137,30 @@ function BilateralSummary({ images, measurements }: { images: Img[]; measurement
   );
 }
 
-function CaptureProgress({ sessionId, views, captured }: { sessionId: string; views: ViewId[]; captured: Set<ViewId> }) {
-  const done = views.filter((v) => captured.has(v)).length;
-  const next = views.find((v) => !captured.has(v));
-  const pct = views.length ? Math.round((done / views.length) * 100) : 0;
+function ViewGrid({ sessionId: id, views, images }: { sessionId: string; views: ViewId[]; images: Img[] }) {
   return (
-    <section className="card flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" aria-label="Capture progress">
-      <div className="min-w-0 flex-1">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="h2">Capture progress</h2>
-          <span className="text-sm font-semibold text-ink">{done} of {views.length} views</span>
-        </div>
-        <div className="progress-track mt-2" role="progressbar" aria-valuemin={0} aria-valuemax={views.length} aria-valuenow={done} aria-label={`${done} of ${views.length} views captured`}>
-          <span className="progress-fill" style={{ width: `${pct}%` }} />
-        </div>
-        <p className="mt-1.5 text-xs text-muted">{next ? <>Next: <b className="text-ink">{VIEW_LABELS[next]}</b></> : "All standard views captured."}</p>
-      </div>
-      {next && <Link className="btn-accent shrink-0" href={`/sessions/${sessionId}/capture/${next}`}><ViewGlyph view={next} className="size-5" />Capture next view</Link>}
-    </section>
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      {views.map((v) => {
+            const imgs = images.filter((i) => i.view === v);
+            const last = imgs[imgs.length - 1];
+            return (
+              <div key={v} className="view-tile">
+                <div className="mb-1 flex items-center gap-2 font-semibold"><ViewGlyph view={v} className="size-6 text-brand" />{VIEW_LABELS[v]}</div>
+                {last ? (
+                  <Link href={`/images/${last.id}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={imageUrl(last.id)} alt={VIEW_LABELS[v]} className="aspect-[4/3] w-full rounded-2xl bg-[#efeaf8] object-cover" />
+                  </Link>
+                ) : <div className="view-empty aspect-[4/3]"><ViewGlyph view={v} className="size-12 opacity-60" /><span>Not captured yet</span></div>}
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <Link href={`/sessions/${id}/capture/${v}`} className="link">{last ? "Retake" : "Capture"}</Link>
+                  {last && (last.source === "import"
+                    ? <span className="badge-import" title={`Taken ${formatDate(last.captured_at)}`}>Imported, retrospective</span>
+                    : <span className={`value-pill ${last.quality_passed ? "conf-good" : "conf-mid"}`}>{last.source === "upload" ? "uploaded · " : ""}{last.quality_passed ? "quality passed" : "override"}</span>)}
+                </div>
+              </div>
+            );
+      })}
+    </div>
   );
 }
