@@ -3,7 +3,9 @@
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import CameraCapture, { type CaptureResult } from "@/components/CameraCapture";
+import { PageHero } from "@/components/ui";
 import { api } from "@/lib/client/api";
+import { VIEW_LABELS } from "@/lib/modules/registry";
 import type { ViewId } from "@/lib/types";
 
 export default function CapturePage() {
@@ -31,9 +33,9 @@ export default function CapturePage() {
   }, [id, view, router]);
 
   return (
-    <div className="space-y-3">
-      <h1 className="h1">Guided photography</h1>
-      {err && <p className="rounded bg-red-50 p-2 text-sm text-red-800">{err}</p>}
+    <div className="space-y-4">
+      <PageHero title="Guided photography" subtitle={VIEW_LABELS[view]} />
+      {err && <p className="rounded-2xl bg-red-50 p-3 text-sm text-red-800">{err}</p>}
       <CameraCapture view={view} onCapture={onCapture} />
     </div>
   );

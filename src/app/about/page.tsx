@@ -4,18 +4,19 @@ import { QUALITY_VERSION } from "@/lib/quality/gates";
 import { REFERENCE_VERSION } from "@/lib/reference/india";
 import { MODEL_VERSION } from "@/lib/landmarks/fromMesh";
 import { CONFIDENCE_METHOD } from "@/lib/landmarks/confidence";
+import { PageHero } from "@/components/ui";
 
 export default function About() {
   return (
     <div className="mx-auto max-w-3xl space-y-5 text-sm leading-6">
-      <h1 className="h1">About FaceMetrics Clinical</h1>
-      <p>FaceMetrics Clinical supports standardized facial photodocumentation, quantitative anthropometric analysis, preoperative documentation and longitudinal outcome tracking in facial plastic and reconstructive surgery. It relies on established computer-vision landmark detection, published measurement conventions and clinician review.</p>
+      <PageHero title="About FaceMetrics Clinical" subtitle="FaceMetrics Clinical supports standardized facial photodocumentation, quantitative anthropometric analysis, preoperative documentation and longitudinal outcome tracking in facial plastic and reconstructive surgery. It relies on established computer-vision landmark detection, published measurement conventions and clinician review." />
       <section className="card">
-        <h2 className="h2 mb-2">Team</h2>
-        <ul className="space-y-1">
-          <li><b>Dr Vijayalakshmi Subramaniam</b> — Professor, Department of ENT, Yenepoya Medical College, Mangaluru</li>
-          <li><b>Dr. Drishti</b> — Primary clinical contact</li>
-          <li><b>Mr. Hemaraja Nayaka S</b> — Technical support</li>
+        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-brand">Yenepoya Medical College</p>
+        <h2 className="h2 mb-2 mt-1">Team</h2>
+        <ul className="space-y-2">
+          <li className="list-row"><span className="icon-tile icon-violet" aria-hidden>YS</span><span><b>Dr Vijayalakshmi Subramaniam</b> — Professor, Department of ENT, Yenepoya Medical College, Mangaluru</span></li>
+          <li className="list-row"><span className="icon-tile icon-coral" aria-hidden>D</span><span><b>Dr. Drishti</b> — Primary clinical contact</span></li>
+          <li className="list-row"><span className="icon-tile icon-blue" aria-hidden>HN</span><span><b>Mr. Hemaraja Nayaka S</b> — Technical support</span></li>
         </ul>
       </section>
       <section className="card">
@@ -30,16 +31,16 @@ export default function About() {
       </section>
       <section className="card">
         <h2 className="h2 mb-2">Versions</h2>
-        <dl className="grid grid-cols-[180px_1fr] gap-y-1 font-mono text-xs">
-          <dt>Measurement protocol</dt><dd>{PROTOCOL_VERSION}</dd>
-          <dt>Landmark mapping</dt><dd>{MAPPING_VERSION}</dd>
-          <dt>Landmark model</dt><dd>{MODEL_VERSION}</dd>
-          <dt>Confidence method</dt><dd>{CONFIDENCE_METHOD}</dd>
-          <dt>Quality gates</dt><dd>{QUALITY_VERSION}</dd>
-          <dt>Reference data</dt><dd>{REFERENCE_VERSION}</dd>
+        <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="rounded-2xl bg-[#f6f3fc] px-3 py-2"><dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">Measurement protocol</dt><dd className="font-mono text-xs">{PROTOCOL_VERSION}</dd></div>
+          <div className="rounded-2xl bg-[#f6f3fc] px-3 py-2"><dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">Landmark mapping</dt><dd className="font-mono text-xs">{MAPPING_VERSION}</dd></div>
+          <div className="rounded-2xl bg-[#f6f3fc] px-3 py-2"><dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">Landmark model</dt><dd className="font-mono text-xs">{MODEL_VERSION}</dd></div>
+          <div className="rounded-2xl bg-[#f6f3fc] px-3 py-2"><dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">Confidence method</dt><dd className="font-mono text-xs">{CONFIDENCE_METHOD}</dd></div>
+          <div className="rounded-2xl bg-[#f6f3fc] px-3 py-2"><dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">Quality gates</dt><dd className="font-mono text-xs">{QUALITY_VERSION}</dd></div>
+          <div className="rounded-2xl bg-[#f6f3fc] px-3 py-2"><dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">Reference data</dt><dd className="font-mono text-xs">{REFERENCE_VERSION}</dd></div>
         </dl>
       </section>
-      <p className="text-xs text-slate-500">Landmark detection: Google MediaPipe Face Landmarker (Apache License 2.0), run entirely on the device.</p>
+      <p className="text-xs text-muted">Landmark detection: Google MediaPipe Face Landmarker (Apache License 2.0), run entirely on the device.</p>
     </div>
   );
 }

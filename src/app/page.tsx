@@ -2,45 +2,70 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { BookOpen, Camera, UserPlus, Users } from "lucide-react";
 import { api } from "@/lib/client/api";
 import { MODULE_BY_ID } from "@/lib/modules/registry";
 import type { ModuleId } from "@/lib/types";
+import { ActionLink, IconTile, PageHero, StatTile } from "@/components/ui";
 
 interface SessionRow { id: string; subject_id: string; module: ModuleId; timepoint: string; created_at: string; image_count: number }
+interface Me { email: string; displayName: string | null; role: string }
 
 export default function Dashboard() {
   const [sessions, setSessions] = useState<SessionRow[] | null>(null);
-  const [me, setMe] = useState<{ email: string; role: string } | null>(null);
+  const [me, setMe] = useState<Me | null>(null);
   const [err, setErr] = useState("");
   useEffect(() => {
-    api<{ email: string; role: string }>("/api/me").then(setMe).catch((e) => setErr(e.message));
+    api<Me>("/api/me").then(setMe).catch((e) => setErr(e.message));
     api<SessionRow[]>("/api/sessions").then(setSessions).catch(() => setSessions([]));
   }, []);
+
+  const name = me?.displayName || me?.email || "";
+  const photos = sessions ? sessions.reduce((sum, session) => sum + session.image_count, 0) : null;
+  const latest = sessions && sessions.length ? sessions[0].created_at.slice(0, 10) : "—";
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="h1">Dashboard</h1>
-          <p className="text-sm text-slate-600">{me ? `Signed in as ${me.email} (${me.role})` : err || "…"}</p>
-        </div>
-        <div className="flex gap-2">
-          <Link href="/subjects/new" className="btn-primary">Register subject</Link>
-          <Link href="/subjects" className="btn-secondary">All subjects</Link>
-        </div>
+    <div className="space-y-5">
+      <PageHero
+        title={name ? `Hello, ${name}` : "Hello"}
+        subtitle={<><span className="block text-lg font-semibold">welcome back!</span>{me ? <span className="mt-1 block">Signed in as {me.email} ({me.role})</span> : <span className="mt-1 block">{err || "…"}</span>}</>}
+      />
+
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <StatTile tone="blue" label="Sessions" value={sessions ? String(sessions.length) : "—"} />
+        <StatTile tone="pink" label="Photos" value={photos === null ? "—" : String(photos)} />
+        <StatTile tone="orange" label="Latest" value={latest} />
       </div>
+
+      <div className="grid gap-3 md:grid-cols-3">
+        <ActionLink href="/subjects/new" title="Register subject" tone="indigo" icon={UserPlus} />
+        <ActionLink href="/subjects" title="All subjects" tone="blue" icon={Users} />
+        <ActionLink href="/reference" title="Reference & protocol" tone="coral" icon={BookOpen} />
+      </div>
+
       <section className="card">
-        <h2 className="h2 mb-3">Recent sessions</h2>
-        {!sessions ? <p className="text-sm text-slate-500">Loading…</p> : sessions.length === 0 ? <p className="text-sm text-slate-500">No sessions yet.</p> : (
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs uppercase text-slate-500"><tr><th className="py-1">Session</th><th>Subject</th><th>Module</th><th>Timepoint</th><th>Photos</th><th>Date</th></tr></thead>
-            <tbody>{sessions.map((s) => (
-              <tr key={s.id} className="border-t border-slate-100">
-                <td className="py-2"><Link className="text-teal-800 underline" href={`/sessions/${s.id}`}>{s.id}</Link></td>
-                <td><Link className="underline" href={`/subjects/${s.subject_id}`}>{s.subject_id}</Link></td>
-                <td>{MODULE_BY_ID[s.module]?.name ?? s.module}</td><td>{s.timepoint}</td><td>{s.image_count}</td><td>{s.created_at.slice(0, 10)}</td>
-              </tr>))}
-            </tbody>
-          </table>
+        <h2 className="h2 mb-1">Recent sessions</h2>
+        {!sessions ? <p className="text-sm text-muted">Loading…</p> : sessions.length === 0 ? <p className="text-sm text-muted">No sessions yet.</p> : (
+          <div>
+            {sessions.map((session) => (
+              <div key={session.id} className="list-row">
+                <IconTile icon={Camera} tone="violet" />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-semibold text-ink">{MODULE_BY_ID[session.module]?.name ?? session.module}</div>
+                  <div className="truncate text-xs text-muted">
+                    <Link className="link font-mono" href={`/sessions/${session.id}`}>{session.id}</Link>
+                    {" · "}
+                    <Link className="link font-mono" href={`/subjects/${session.subject_id}`}>{session.subject_id}</Link>
+                    {" · "}{session.timepoint}
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="value-pill">{session.image_count}</div>
+                  <div className="mt-1 text-[11px] font-medium text-muted">{session.created_at.slice(0, 10)}</div>
+                </div>
+              </div>
+            ))}
+          </div>
         )}
       </section>
     </div>

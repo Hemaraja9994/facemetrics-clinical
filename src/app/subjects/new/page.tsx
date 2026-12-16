@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/client/api";
+import { PageHero } from "@/components/ui";
 
 const REGIONS = ["South India", "North India", "East India", "West India", "Central India", "North-East India", "Other / outside India", "Prefer not to say"];
 
@@ -22,8 +23,7 @@ export default function NewSubject() {
 
   return (
     <form onSubmit={submit} className="mx-auto max-w-3xl space-y-5">
-      <h1 className="h1">Register subject</h1>
-      <p className="text-sm text-slate-600">A pseudonymous ID (FM-XXXXXX) is generated automatically. Do <strong>not</strong> enter names, phone numbers, addresses or hospital numbers.</p>
+      <PageHero title="Register subject" subtitle={<>A pseudonymous ID (FM-XXXXXX) is generated automatically. Do <strong>not</strong> enter names, phone numbers, addresses or hospital numbers.</>} />
       <section className="card grid gap-4 sm:grid-cols-3">
         <div><label className="label">Age (years)</label><input className="input" type="number" min={0} max={120} value={f.age_years} onChange={(e) => set("age_years", e.target.value)} /></div>
         <div><label className="label">Sex</label><select className="input" value={f.sex} onChange={(e) => set("sex", e.target.value)}><option value="unspecified">Unspecified</option><option value="F">Female</option><option value="M">Male</option><option value="other">Other</option></select></div>
@@ -38,13 +38,13 @@ export default function NewSubject() {
       </section>
       <section className="card space-y-2 text-sm">
         <h2 className="h2">Consent & retention</h2>
-        <label className="flex gap-2"><input type="checkbox" checked={f.consent_photography} onChange={(e) => set("consent_photography", e.target.checked)} /> Written consent for clinical photography obtained (required)</label>
-        <label className="flex gap-2"><input type="checkbox" checked={f.consent_research} onChange={(e) => set("consent_research", e.target.checked)} /> Consent for use of de-identified data in research</label>
-        <label className="flex gap-2"><input type="checkbox" checked={f.consent_publication} onChange={(e) => set("consent_publication", e.target.checked)} /> Consent for publication of images</label>
+        <label className="consent-row"><input type="checkbox" checked={f.consent_photography} onChange={(e) => set("consent_photography", e.target.checked)} /> Written consent for clinical photography obtained (required)</label>
+        <label className="consent-row"><input type="checkbox" checked={f.consent_research} onChange={(e) => set("consent_research", e.target.checked)} /> Consent for use of de-identified data in research</label>
+        <label className="consent-row"><input type="checkbox" checked={f.consent_publication} onChange={(e) => set("consent_publication", e.target.checked)} /> Consent for publication of images</label>
         <div className="max-w-xs"><label className="label mt-2">Retention period (years)</label><input className="input" type="number" min={1} max={30} value={f.retention_years} onChange={(e) => set("retention_years", e.target.value)} /></div>
       </section>
       {err && <p className="text-sm text-red-700">{err}</p>}
-      <button className="btn-primary" disabled={busy || !f.consent_photography}>{busy ? "Saving…" : "Register"}</button>
+      <button className="btn-primary w-full sm:w-auto" disabled={busy || !f.consent_photography}>{busy ? "Saving…" : "Register"}</button>
     </form>
   );
 }

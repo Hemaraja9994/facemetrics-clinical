@@ -9,6 +9,7 @@ import { VIEW_LABELS } from "@/lib/modules/registry";
 import { REGION_LABELS, regionChanges, regionPolygons, type RegionChange } from "@/lib/compare/regions";
 import type { Point } from "@/lib/types";
 import type { Landmark, MeasurementResult, ModuleId, ViewId } from "@/lib/types";
+import { PageHero } from "@/components/ui";
 
 interface ImgRow { id: string; view: ViewId; captured_at: string; sessionId: string; timepoint: string; module: ModuleId }
 interface ImgData { image: { id: string; width: number; height: number; view: ViewId; timepoint: string }; landmarkSets: { landmarks_json: string; mesh_json: string | null }[]; measurementSet: { results_json: string } | null }
@@ -55,7 +56,7 @@ export default function ComparePage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="h1">Serial comparison · <Link className="font-mono underline" href={`/subjects/${id}`}>{id}</Link></h1>
+      <PageHero title={<>Serial comparison · <Link className="font-mono underline" href={`/subjects/${id}`}>{id}</Link></>} />
       {err && <p className="text-red-700">{err}</p>}
       <div className="card grid gap-3 sm:grid-cols-2">
         <div><label className="label">Baseline</label>
@@ -68,7 +69,7 @@ export default function ComparePage() {
 
       {A && B && (
         <>
-          <div className={`rounded-md p-3 text-sm ${reg?.acceptable ? "bg-emerald-50 text-emerald-900" : "bg-amber-50 text-amber-900"}`}>
+          <div className={`rounded-2xl p-3 text-sm ${reg?.acceptable ? "bg-emerald-50 text-emerald-900" : "bg-amber-50 text-amber-900"}`}>
             {reg ? <>Registration on {reg.usedPoints.join(", ")}: residual {(reg.residualNorm * 100).toFixed(1)}% of intercanthal distance, scale {reg.scale.toFixed(3)}, rotation {reg.rotationDeg.toFixed(1)}°. {reg.acceptable ? "Alignment acceptable." : "Poor alignment – pose or expression differ; interpret changes with caution."}</>
               : "Not enough shared stable landmarks to register these images."}
           </div>
@@ -76,29 +77,29 @@ export default function ComparePage() {
             <div className="card">
               <div className="mb-2 flex items-center gap-3 text-sm"><span className="font-semibold">Overlay (follow-up aligned to baseline)</span>
                 <input type="range" min={0} max={1} step={0.05} value={opacity} onChange={(e) => setOpacity(Number(e.target.value))} /><span>{Math.round(opacity * 100)}% follow-up</span></div>
-              <svg viewBox={`0 0 ${A.image.width} ${A.image.height}`} className="w-full rounded bg-black">
+              <svg viewBox={`0 0 ${A.image.width} ${A.image.height}`} className="w-full rounded-[20px] bg-black">
                 <image href={imageUrl(A.image.id)} width={A.image.width} height={A.image.height} />
                 {matrix && <image href={imageUrl(B.image.id)} width={B.image.width} height={B.image.height} transform={matrix} opacity={opacity} />}
                 {disp.filter((d) => d.magnitudeNorm > 0.01).map((d) => (
                   <g key={d.id}><line x1={d.from.x} y1={d.from.y} x2={d.to.x} y2={d.to.y} stroke="#facc15" strokeWidth={A.image.width / 400} />
                     <circle cx={d.to.x} cy={d.to.y} r={A.image.width / 300} fill="#facc15" /></g>))}
               </svg>
-              <p className="mt-1 text-xs text-slate-500">Yellow vectors: landmark displacement after alignment (shown when &gt; 1% of intercanthal distance).</p>
+              <p className="mt-1 text-xs text-muted">Yellow vectors: landmark displacement after alignment (shown when &gt; 1% of intercanthal distance).</p>
             </div>
             <div className="card">
               <div className="mb-2 text-sm font-semibold">Colour-change map (Δa*, redness/bruising – descriptive)</div>
-              {matrix ? <ColourMap a={A} b={B} matrixKey={JSON.stringify(reg!.transform)} landmarks={lmA} polyKey={polyKey} onRegions={setRegions} /> : <p className="text-sm text-slate-500">Needs registration.</p>}
-              <p className="mt-1 text-xs text-slate-500">Red = redder than baseline, blue = less red. The median whole-face colour shift (exposure/white balance) is removed, but lighting differences can still mimic change. Not a severity score.</p>
+              {matrix ? <ColourMap a={A} b={B} matrixKey={JSON.stringify(reg!.transform)} landmarks={lmA} polyKey={polyKey} onRegions={setRegions} /> : <p className="text-sm text-muted">Needs registration.</p>}
+              <p className="mt-1 text-xs text-muted">Red = redder than baseline, blue = less red. The median whole-face colour shift (exposure/white balance) is removed, but lighting differences can still mimic change. Not a severity score.</p>
             </div>
           </div>
           {polyKey && (
             <div className="card overflow-x-auto">
               <h2 className="h2 mb-1">Regional change (post-operative tracking)</h2>
-              <p className="mb-2 text-xs text-slate-500">Objective, descriptive observations – not severity grades or diagnoses. Colour: mean Δa* (+ = redder, e.g. erythema/ecchymosis) and ΔL* (– = darker); “changed” = share of pixels with |Δa*| ≥ 5. Area: change in the projected mesh-contour area after alignment (the mesh is model-fitted and can under-represent swelling).</p>
-              <table className="w-full text-sm">
-                <thead className="bg-slate-100 text-left text-xs uppercase text-slate-600"><tr><th className="px-2 py-1">Region</th><th>Mean Δa*</th><th>Mean ΔL*</th><th>Changed</th><th>Area change</th></tr></thead>
+              <p className="mb-2 text-xs text-muted">Objective, descriptive observations – not severity grades or diagnoses. Colour: mean Δa* (+ = redder, e.g. erythema/ecchymosis) and ΔL* (– = darker); “changed” = share of pixels with |Δa*| ≥ 5. Area: change in the projected mesh-contour area after alignment (the mesh is model-fitted and can under-represent swelling).</p>
+              <table className="data-table">
+                <thead><tr><th>Region</th><th>Mean Δa*</th><th>Mean ΔL*</th><th>Changed</th><th>Area change</th></tr></thead>
                 <tbody>{regions.map((r) => (
-                  <tr key={r.region} className="border-t border-slate-100"><td className="px-2 py-1">{REGION_LABELS[r.region] ?? r.region}</td>
+                  <tr key={r.region}><td>{REGION_LABELS[r.region] ?? r.region}</td>
                     <td className={`font-mono ${r.meanDeltaA !== null && r.meanDeltaA >= 3 ? "text-red-700" : ""}`}>{r.meanDeltaA !== null ? r.meanDeltaA.toFixed(1) : "—"}</td>
                     <td className="font-mono">{r.meanDeltaL !== null ? r.meanDeltaL.toFixed(1) : "—"}</td>
                     <td className="font-mono">{r.changedFrac !== null ? `${Math.round(r.changedFrac * 100)}%` : "—"}</td>
@@ -109,10 +110,10 @@ export default function ComparePage() {
           )}
           <div className="card overflow-x-auto">
             <h2 className="h2 mb-2">Measurement change</h2>
-            <table className="w-full text-sm">
-              <thead className="bg-slate-100 text-left text-xs uppercase text-slate-600"><tr><th className="px-2 py-1">Measurement</th><th>Unit</th><th>Baseline</th><th>Follow-up</th><th>Absolute change</th><th>% change</th></tr></thead>
+            <table className="data-table">
+              <thead><tr><th>Measurement</th><th>Unit</th><th>Baseline</th><th>Follow-up</th><th>Absolute change</th><th>% change</th></tr></thead>
               <tbody>{deltas.map((d) => (
-                <tr key={d.id} className="border-t border-slate-100"><td className="px-2 py-1">{d.name}</td><td className="text-xs">{d.unit}</td>
+                <tr key={d.id}><td>{d.name}</td><td className="text-xs">{d.unit}</td>
                   <td className="font-mono">{d.baseline?.toFixed(3) ?? "—"}</td><td className="font-mono">{d.followUp?.toFixed(3) ?? "—"}</td>
                   <td className="font-mono">{d.absChange !== null ? (d.absChange > 0 ? "+" : "") + d.absChange.toFixed(3) : "—"}</td>
                   <td className="font-mono">{d.pctChange !== null ? `${d.pctChange > 0 ? "+" : ""}${d.pctChange.toFixed(1)}%` : "n/a"}</td></tr>))}
@@ -173,5 +174,5 @@ function ColourMap({ a, b, matrixKey, landmarks, polyKey, onRegions }: { a: ImgD
       }
     })();
   }, [a, b, matrixKey, landmarks, polyKey, onRegions]);
-  return <canvas ref={ref} className="w-full rounded" />;
+  return <canvas ref={ref} className="w-full rounded-[20px]" />;
 }

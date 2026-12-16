@@ -6,6 +6,7 @@ import type { Landmark, QualityReport, ViewId } from "@/lib/types";
 import { blendshapeMap, getImageLandmarker, getVideoLandmarker } from "@/lib/client/mediapipe";
 import { meshToLandmarks, MODEL_VERSION } from "@/lib/landmarks/fromMesh";
 import { VIEW_LABELS } from "@/lib/modules/registry";
+import { AlertTriangle, Check, SwitchCamera } from "lucide-react";
 
 export interface CaptureResult {
   blob: Blob;
@@ -131,48 +132,56 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
   const topHint = failing.find((c) => c.hint)?.hint;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
-      <div className="relative overflow-hidden rounded-lg bg-black">
+    <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
+      <div className="relative overflow-hidden rounded-[24px] bg-black shadow-[0_12px_32px_rgba(76,60,196,0.12)]">
         <video ref={videoRef} playsInline muted className="block w-full" style={{ transform: facing === "user" ? "scaleX(-1)" : undefined }} />
         <canvas ref={overlayRef} className="pointer-events-none absolute inset-0 h-full w-full" style={{ transform: facing === "user" ? "scaleX(-1)" : undefined }} />
-        <div className="absolute left-0 right-0 top-0 flex items-center justify-between bg-black/60 px-3 py-2 text-sm text-white">
+        <div className="absolute left-3 right-3 top-3 flex items-center justify-between rounded-full bg-[#3d2e9e]/90 px-3 py-2 text-sm text-white">
           <span className="font-semibold">{VIEW_LABELS[view]}</span>
           <span>{report ? `Quality ${report.score}%` : "…"}</span>
         </div>
         {(status || topHint) && (
-          <div className={`absolute bottom-0 left-0 right-0 px-4 py-3 text-center text-lg font-semibold ${status ? "bg-slate-800/80 text-white" : "bg-amber-500/90 text-black"}`}>
+          <div className={`absolute bottom-0 left-0 right-0 px-4 py-3 text-center text-lg font-semibold ${status ? "bg-[#3d2e9e]/85 text-white" : "bg-[#c2410c] text-white"}`}>
             {status || topHint}
           </div>
         )}
       </div>
 
-      <aside className="space-y-3">
+      <aside className="card space-y-3">
         <div className="flex gap-2">
-          <button onClick={capture} disabled={busy || !report} className={`flex-1 rounded-md px-4 py-3 text-base font-semibold text-white disabled:opacity-50 ${report?.passed ? "bg-emerald-700 hover:bg-emerald-800" : "bg-slate-500"}`}>
+          <button onClick={capture} disabled={busy || !report} className={`flex-1 rounded-full px-4 py-3 text-base font-semibold text-white disabled:opacity-50 ${report?.passed ? "bg-emerald-700 hover:bg-emerald-800" : "bg-[#5c5670]"}`}>
             {busy ? "Saving…" : report?.passed ? "Capture" : "Capture anyway…"}
           </button>
-          <button onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))} className="rounded-md border border-slate-300 px-3 text-sm" title="Switch camera">Switch camera</button>
+          <button onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))} className="btn-secondary" title="Switch camera"><SwitchCamera className="size-4" aria-hidden /> Switch camera</button>
         </div>
-        {showOverride && !report?.passed && (
-          <div className="rounded-md border border-amber-400 bg-amber-50 p-3 text-sm">
-            <label className="block font-medium">Reason for accepting a photo that failed quality checks (recorded in audit trail)</label>
-            <input value={override} onChange={(e) => setOverride(e.target.value)} className="mt-2 w-full rounded border border-slate-300 px-2 py-1" placeholder="e.g. post-op dressing prevents neutral pose" />
+        {report && (
+          <div>
+            <div className="mb-1 flex justify-between text-xs font-semibold text-muted"><span>Quality</span><span>{report.score}%</span></div>
+            <div className="meter" aria-hidden><span style={{ width: `${Math.max(0, Math.min(100, report.score))}%` }} /></div>
           </div>
         )}
-        <ul className="divide-y divide-slate-200 rounded-md border border-slate-200 bg-white text-sm">
+        {showOverride && !report?.passed && (
+          <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm">
+            <label className="block font-medium">Reason for accepting a photo that failed quality checks (recorded in audit trail)</label>
+            <input value={override} onChange={(e) => setOverride(e.target.value)} className="input mt-2" placeholder="e.g. post-op dressing prevents neutral pose" />
+          </div>
+        )}
+        <ul className="text-sm">
           {(report?.checks ?? []).map((c) => (
-            <li key={c.id} className="flex items-start gap-2 px-3 py-2">
-              <span className={`mt-0.5 inline-block h-3 w-3 shrink-0 rounded-full ${c.passed ? "bg-emerald-600" : c.severity === "required" ? "bg-red-600" : "bg-amber-500"}`} />
+            <li key={c.id} className="list-row items-start">
+              <span className={`icon-tile ${c.passed ? "icon-green" : c.severity === "required" ? "icon-red" : "icon-amber"}`} aria-hidden>
+                {c.passed ? <Check className="size-4" /> : <AlertTriangle className="size-4" />}
+              </span>
               <span className="flex-1">
                 {c.label}
-                {c.value !== undefined && <span className="ml-1 text-slate-500">({c.value}{c.target ? `; target ${c.target}` : ""})</span>}
-                {!c.passed && c.hint && <span className="block text-slate-700">{c.hint}</span>}
-                {c.passed && c.severity === "advisory" && c.hint && <span className="block text-slate-500">{c.hint}</span>}
+                {c.value !== undefined && <span className="ml-1 text-muted">({c.value}{c.target ? `; target ${c.target}` : ""})</span>}
+                {!c.passed && c.hint && <span className="block text-ink">{c.hint}</span>}
+                {c.passed && c.severity === "advisory" && c.hint && <span className="block text-muted">{c.hint}</span>}
               </span>
             </li>
           ))}
         </ul>
-        <p className="text-xs text-slate-500">Landmark detection runs on this device. Use the rear camera on a tripod at a fixed distance, with a plain background and even, diffuse lighting.</p>
+        <p className="text-xs text-muted">Landmark detection runs on this device. Use the rear camera on a tripod at a fixed distance, with a plain background and even, diffuse lighting.</p>
       </aside>
     </div>
   );
