@@ -51,8 +51,9 @@ src/lib/compare/regions.ts     Post-op facial regions (generated from the canoni
 src/lib/quality/gates.ts       Photo quality gates (QUALITY_VERSION)
 src/lib/compare/change.ts      Serial comparison maths
 src/lib/reference/india.ts     Indian reference data (cited, separate from code logic)
-src/lib/server/context.ts      Auth (Cloudflare Access), audit, helpers
-src/app/api/...                REST API (D1 + R2)
+src/lib/server/context.ts      Auth (sessions; Access optional), audit, helpers
+src/lib/server/auth.ts         Password hashing (PBKDF2), session cookies
+src/app/api/...                REST API (D1 + photo storage)
 src/app/...                    Pages (dashboard, subjects, sessions, capture, image review, compare, reference, about)
 migrations/                    D1 SQL schema (audit_log is append-only via triggers)
 reference/                     Versioned knowledge base (source documents, summaries, `npm run ref`)
@@ -75,14 +76,12 @@ Local sign-in: `.dev.vars` sets `ALLOW_DEV_AUTH=true` and `DEV_USER_EMAIL=dev.su
 
 To run the real Cloudflare runtime locally: `npm run preview`.
 
-## Deploying to Cloudflare (Workers + D1 + R2)
+## Deploying to Cloudflare (Workers + D1 + KV/R2)
 
 1. Create a Cloudflare account and log in: `npx wrangler login`
-2. Create the database and bucket:
-   ```bash
-   npx wrangler d1 create facemetrics           # copy the database_id into wrangler.jsonc
-   npx wrangler r2 bucket create facemetrics-photos
-   ```
+2. Create the database: `npx wrangler d1 create facemetrics` and copy the database_id into wrangler.jsonc.
+   Photographs are stored in Workers KV (`PHOTOS_KV`), which is created automatically on the first deploy and needs no payment method.
+   Optional, later: enable R2, run `npx wrangler r2 bucket create facemetrics-photos` and add the `PHOTOS` R2 binding shown in wrangler.jsonc; the app then uses R2 for new photos. (Photos already in KV are not moved.)
 3. Apply the schema: `npm run db:migrate:remote` (run again after each update that adds a file in `migrations/`)
 4. Add users (roles: `admin`, `surgeon`, `staff`):
    ```bash
@@ -91,7 +90,13 @@ To run the real Cloudflare runtime locally: `npm run preview`.
    ```
    Then deactivate the development user: `UPDATE users SET active = 0 WHERE email = 'dev.surgeon@example.org'`.
 5. Deploy: `npm run deploy`. To deploy automatically from GitHub instead (Workers → Settings → Build), set **Build command** `npx opennextjs-cloudflare build` and **Deploy command** `npx opennextjs-cloudflare deploy`.
-6. **Protect the site with Cloudflare Access** (Zero Trust → Access → Applications → Self-hosted): add the app's domain, an identity provider (e.g. Google Workspace / One-time PIN to hospital e-mails) and a policy that allows only your staff. The app trusts the `Cf-Access-Authenticated-User-Email` header that Access adds, and additionally requires the user to exist in the `users` table. Keep `ALLOW_DEV_AUTH` = `"false"` in `wrangler.jsonc`.
+6. **Sign-in (built in, free).** The app has its own email + password login (`AUTH_MODE` = `"password"`).
+   - Set a one-time setup code: `npx wrangler secret put SETUP_CODE` (12+ random characters).
+   - Open the site → **Sign in → First-time setup**, enter the admin e-mail (must already be in `users`), the setup code and a new password.
+   - Then remove the code: `npx wrangler secret delete SETUP_CODE`.
+   - Add colleagues on the **Team** page with a temporary password; they must change it at first sign-in. Admins can reset passwords and deactivate accounts there.
+   - Passwords are stored as salted PBKDF2-SHA256 hashes; sessions last 12 hours (HttpOnly, Secure cookie); 5 wrong attempts lock the account for 15 minutes; all sign-ins are in the audit log.
+   - Optional: to use Cloudflare Access instead, set `AUTH_MODE` = `"access"`. Keep `ALLOW_DEV_AUTH` = `"false"` in production.
 7. Optional: custom domain (Workers → your worker → Settings → Domains).
 
 ### Environment and bindings
@@ -99,7 +104,8 @@ To run the real Cloudflare runtime locally: `npm run preview`.
 | Name | Type | Purpose |
 |---|---|---|
 | `DB` | D1 binding | Patient records, landmarks, measurements, audit |
-| `PHOTOS` | R2 binding | Photographs (private; served only through `/api/images/:id/file`) |
+| `PHOTOS_KV` | KV binding | Photographs (private; served only through `/api/images/:id/file`) |
+| `PHOTOS` | R2 binding (optional) | Used instead of KV for photographs when bound |
 | `ALLOW_DEV_AUTH` | var | `"true"` only for local development |
 | `DEV_USER_EMAIL` | var (`.dev.vars`) | Local development identity |
 | `RETENTION_DAYS_DEFAULT` | var | Default retention period for new subjects |

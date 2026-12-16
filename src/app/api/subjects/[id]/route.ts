@@ -1,4 +1,5 @@
 import { audit, env, handle, HttpError, readJson, requireUser, str } from "@/lib/server/context";
+import { deletePhoto } from "@/lib/server/photos";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -49,7 +50,7 @@ export const DELETE = handle(async (req: Request, { params }: Ctx) => {
   const e = env();
   const { results } = await e.DB.prepare(
     "SELECT i.id, i.r2_key FROM images i JOIN sessions s ON s.id = i.session_id WHERE s.subject_id = ? AND i.deleted_at IS NULL").bind(id).all<{ id: string; r2_key: string }>();
-  for (const img of results) await e.PHOTOS.delete(img.r2_key);
+  for (const img of results) await deletePhoto(img.r2_key);
   await e.DB.batch([
     e.DB.prepare("UPDATE images SET deleted_at = datetime('now') WHERE session_id IN (SELECT id FROM sessions WHERE subject_id = ?)").bind(id),
     e.DB.prepare("UPDATE subjects SET deleted_at = datetime('now'), medical_history = NULL, previous_surgery = NULL, trauma = NULL WHERE id = ?").bind(id),

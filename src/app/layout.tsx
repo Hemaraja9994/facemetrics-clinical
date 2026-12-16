@@ -23,6 +23,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/subjects" className="text-slate-700 hover:text-teal-800">Subjects</Link>
             <Link href="/reference" className="text-slate-700 hover:text-teal-800">Reference & protocol</Link>
             <Link href="/about" className="text-slate-700 hover:text-teal-800">About</Link>
+            <span className="ml-auto flex gap-x-5">
+              <Link href="/users" className="text-slate-700 hover:text-teal-800">Team</Link>
+              <Link href="/account" className="text-slate-700 hover:text-teal-800">Account</Link>
+            </span>
           </nav>
         </header>
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">{children}</main>

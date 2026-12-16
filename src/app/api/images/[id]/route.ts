@@ -1,4 +1,5 @@
 import { audit, env, handle, HttpError, readJson, requireUser } from "@/lib/server/context";
+import { deletePhoto } from "@/lib/server/photos";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -25,7 +26,7 @@ export const DELETE = handle(async (req: Request, { params }: Ctx) => {
   const e = env();
   const img = await e.DB.prepare("SELECT r2_key FROM images WHERE id = ? AND deleted_at IS NULL").bind(id).first<{ r2_key: string }>();
   if (!img) throw new HttpError(404, "Image not found");
-  await e.PHOTOS.delete(img.r2_key);
+  await deletePhoto(img.r2_key);
   await e.DB.prepare("UPDATE images SET deleted_at = datetime('now') WHERE id = ?").bind(id).run();
   await audit(user.email, "delete", "image", id, { reason });
   return Response.json({ ok: true });
