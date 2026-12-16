@@ -4,27 +4,29 @@
  */
 export const TEAM: readonly { name: string; role?: string; affiliation?: string; initials: string; tone: string }[] = [
   {
-    name: "Dr Drishti",
-    role: "Principal Investigator and Clinician",
-    affiliation: "Fellowship candidate",
-    initials: "D",
-    tone: "icon-coral",
-  },
-  {
-    name: "Dr Vishwas K Vijayadev",
-    affiliation: "Consultant Facial Plastic and Reconstructive Surgeon, Trustwell Hospital, Bangalore; Adjunct Faculty, Department of ORL, Yenepoya Medical College",
-    initials: "VV",
-    tone: "icon-pink",
-  },
-  {
     name: "Dr. Vijayalakshmi Subramaniam",
+    role: "Principal Investigator",
     affiliation: "Professor, Department of ENT, Yenepoya Medical College (YMC)",
     initials: "VS",
     tone: "icon-violet",
   },
   {
+    name: "Dr Drishti Gulla",
+    role: "Co-Principal Investigator",
+    affiliation: "MBBS, MS(ENT), DNB. Fellow in Facial Plastic and Reconstructive Surgery, Department of ENT, Yenepoya Medical College, Yenepoya (Deemed to be University)",
+    initials: "DG",
+    tone: "icon-coral",
+  },
+  {
+    name: "Dr Vishwas Vijaydev",
+    role: "Co-Principal Investigator",
+    affiliation: "Adjunct Faculty, Department of Otorhinolaryngology, Yenepoya Medical College, Yenepoya (Deemed to be University); Senior Consultant, Facial Plastic & Reconstructive Surgery, Trustwell Hospital, Bangalore",
+    initials: "VV",
+    tone: "icon-pink",
+  },
+  {
     name: "Mr. Hemaraja Nayaka S",
-    role: "Technical Support",
+    role: "Co-Principal Investigator and Technical Support",
     affiliation: "Associate Professor, Audiology and Speech-Language Pathology, Yenepoya Medical College (YMC)",
     initials: "HN",
     tone: "icon-blue",
