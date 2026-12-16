@@ -57,7 +57,7 @@ export default function TrackingReportPage() {
       </div>
       <article className="report-sheet" aria-label="Follow-up and tracking report">
         <ReportHeader title="Follow-up and tracking report" settings={settings ?? DEFAULT_SETTINGS}
-          subtitle={<>Subject <b className="text-ink">{id}</b> · {s.sessions.length} sessions · {modules.join(", ") || "no sessions yet"}</>} />
+          subtitle={<>Subject <b className="text-ink">{id}</b> · {s.sessions.length} {s.sessions.length === 1 ? "session" : "sessions"} · {modules.join(", ") || "no sessions yet"}</>} />
 
         <ReportSection title="Subject">
           <FactList items={[

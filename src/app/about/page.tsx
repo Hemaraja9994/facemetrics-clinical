@@ -22,7 +22,8 @@ export default function About() {
       <section className="card">
         <h2 className="h2 mb-2">Intended use and limitations</h2>
         <ul className="list-disc space-y-1 pl-5">
-          <li>Outputs are descriptive measurements for clinician interpretation. The app makes no diagnosis or treatment recommendation.</li>
+          <li>Measurements are descriptive and are interpreted by the clinician. They are not a diagnosis.</li>
+          <li>Optional AI features (dictation, and drafts of the interpretation, provisional and differential diagnosis and plan) are drafting aids only. Every draft is editable and labelled as AI-assisted, enters the record only when a clinician saves it, and is confirmed by the clinician who signs the report. Treatment recommendations are always chosen by the clinician. Administrators can switch AI features off.</li>
           <li>Millimetre values are reported only when a scale reference is recorded in the photograph. Otherwise ratios, angles and normalised distances are shown.</li>
           <li>Landmark confidence is a documented heuristic, not a validated accuracy estimate. Low-confidence points are flagged for review and every point can be corrected; corrections are versioned and audited.</li>
           <li>Reference values vary by population, age, sex and protocol and are shown for context only, never as an aesthetic target.</li>
@@ -40,7 +41,7 @@ export default function About() {
           <div className="rounded-2xl bg-[#f6f3fc] px-3 py-2"><dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">Reference data</dt><dd className="font-mono text-xs">{REFERENCE_VERSION}</dd></div>
         </dl>
       </section>
-      <p className="text-xs text-muted">Landmark detection: Google MediaPipe Face Landmarker (Apache License 2.0), run entirely on the device.</p>
+      <p className="text-xs text-muted">Landmark detection: Google MediaPipe Face Landmarker (Apache License 2.0), run entirely on the device. Speech-to-text: OpenAI Whisper; drafting: Meta Llama 3.3; both through Cloudflare Workers AI.</p>
     </div>
   );
 }
