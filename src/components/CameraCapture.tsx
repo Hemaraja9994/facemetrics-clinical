@@ -10,10 +10,14 @@ import { detectCard } from "@/lib/calibration/card";
 import { Camera, SwitchCamera } from "lucide-react";
 import { QualityChecklist, QualityMeter } from "@/components/QualityChecklist";
 import dynamic from "next/dynamic";
+import { isChunkLoadError, reloadForNewVersion } from "@/lib/client/newVersion";
 
 const PoseGuide3D = dynamic(() => import("@/components/pose/PoseGuide3D"), { ssr: false });
 
 const CAMERA_KEY = "fm.camera";
+const MIRROR_KEY = "fm.mirrorPreview";
+/** Camera names that point away from the operator (rear cameras) or are a DSLR or capture card seen from behind. */
+const NOT_SELFIE = /back|rear|environment|capture|cam link|hdmi|eos|nikon|sony|fujifilm|lumix|olympus|gopro|webcam utility/i;
 const noSubscribe = () => () => {};
 
 export interface CaptureResult {
@@ -34,7 +38,9 @@ export interface CaptureResult {
  * - Pixel statistics drive lighting, shadow and blur checks.
  * - The capture button is enabled only when all required checks pass;
  *   "Capture anyway" needs a written reason, which is stored in the audit trail.
- * The stored photo is never mirrored (patient-side convention depends on it).
+ * The live preview is mirrored like a selfie for front and laptop cameras, so moving right moves right on screen.
+ * The stored photo and its landmarks are never mirrored: the patient's right stays on the photo's left,
+ * as in standard clinical photographs, and every left/right label names the patient's true side.
  */
 export default function CameraCapture({ view, onCapture }: { view: ViewId; onCapture: (r: CaptureResult) => Promise<void> }) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -48,6 +54,11 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
   const [chosen, setDeviceId] = useState<string | null>(null);
   const deviceId = chosen ?? stored;
   const [devices, setDevices] = useState<{ id: string; label: string }[]>([]);
+  // What the open camera says about itself, to decide whether it faces the person in front of the screen.
+  const [track, setTrack] = useState<{ facing: string; label: string } | null>(null);
+  const storedMirror = useSyncExternalStore(noSubscribe, () => localStorage.getItem(MIRROR_KEY) ?? "", () => "");
+  const [mirrorChoice, setMirrorChoice] = useState<string | null>(null);
+  const mirrorPref = mirrorChoice ?? storedMirror;
   const [report, setReport] = useState<QualityReport | null>(null);
   const [status, setStatus] = useState("Starting camera…");
   const [busy, setBusy] = useState(false);
@@ -80,6 +91,8 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
         }
         if (cancelled) { stream.getTracks().forEach((t) => t.stop()); return; }
         void listCameras(setDevices);
+        const t = stream.getVideoTracks()[0];
+        setTrack({ facing: String(t?.getSettings().facingMode ?? ""), label: t?.label ?? "" });
         const v = videoRef.current!;
         v.srcObject = stream;
         await v.play();
@@ -87,6 +100,11 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
         await getVideoLandmarker();
         setStatus("");
       } catch (e) {
+        if (isChunkLoadError(e)) {
+          // This page was opened before an update; a fresh load picks up the new files.
+          setStatus(reloadForNewVersion() ? "FaceMetrics has been updated. Reloading…" : "FaceMetrics has been updated. Please reload this page.");
+          return;
+        }
         setStatus(`Camera unavailable: ${(e as Error).message}. Allow camera access and use HTTPS.`);
       }
     })();
@@ -108,7 +126,14 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
     setReport(null);
     setDeviceId(id);
   };
-  const mirrored = facing === "user" && !deviceId;
+  // Mirror front and laptop cameras (they face the person at the screen); never a rear camera, DSLR or capture card.
+  const autoMirror = track ? (track.facing === "user" || (track.facing !== "environment" && !NOT_SELFIE.test(track.label))) : facing === "user" && !deviceId;
+  const mirrored = mirrorPref === "on" ? true : mirrorPref === "off" ? false : autoMirror;
+  const setMirror = (on: boolean) => {
+    const v = on === autoMirror ? "" : on ? "on" : "off";
+    if (v) localStorage.setItem(MIRROR_KEY, v); else localStorage.removeItem(MIRROR_KEY);
+    setMirrorChoice(v);
+  };
 
   // Analysis loop (~8 fps)
   useEffect(() => {
@@ -226,6 +251,10 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
             <span className="mt-1 block font-normal">A DSLR shows here when it is connected by its maker&apos;s webcam software or an HDMI capture card.</span>
           </label>
         )}
+        <label className="flex items-start gap-2 text-xs">
+          <input type="checkbox" className="mt-0.5 size-4 accent-[#5b30d9]" checked={mirrored} onChange={(e) => setMirror(e.target.checked)} />
+          <span><span className="font-semibold text-ink">Mirror the live view, like a selfie</span><span className="block text-muted">Only the screen is mirrored. Saved photos keep the patient&apos;s right side on the left, as in clinical photographs, so measurements name the correct side.</span></span>
+        </label>
         <details open className="group min-w-0 rounded-2xl">
           <summary className="cursor-pointer select-none text-sm font-semibold text-brand-deep">3D position guide</summary>
           <PoseGuide3D view={view} live={report?.pose ?? null} showLive mirrored={mirrored} className="mt-2" />
