@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import LandmarkCanvas from "@/components/LandmarkCanvas";
 import MeasurementTable from "@/components/MeasurementTable";
 import { PageHero } from "@/components/ui";
@@ -11,6 +11,7 @@ import { ViewGlyph } from "@/components/graphics";
 import { Download, FileSpreadsheet, History, Newspaper } from "lucide-react";
 import PublicationExport from "@/components/clinical/PublicationExport";
 import { canDecide, useMe } from "@/lib/client/me";
+import { CARD, detectCard } from "@/lib/calibration/card";
 import { api, imageUrl } from "@/lib/client/api";
 import { landmarksForView, MAPPING_VERSION } from "@/lib/landmarks/catalog";
 import { evaluate, landmarksToPointMap, scaleCalibration } from "@/lib/measure/engine";
@@ -49,6 +50,9 @@ export default function ImagePage() {
   const [refs, setRefs] = useState<ReferenceRange[]>([]);
   const [population, setPopulation] = useState("");
   const [publishing, setPublishing] = useState(false);
+  const [cardMsg, setCardMsg] = useState<{ tone: "good" | "warn" | "info"; text: string } | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const autoScan = useRef(false);
   const me = useMe();
   useEffect(() => { api<ReferenceRow[]>("/api/references").then((r) => setRefs(r.map(rowToRange))).catch(() => {}); }, []);
 
@@ -62,7 +66,13 @@ export default function ImagePage() {
   const load = () => api<Data>(`/api/images/${id}`).then(apply);
   useEffect(() => {
     let alive = true;
-    api<Data>(`/api/images/${id}`).then((data) => alive && apply(data)).catch((e) => alive && setMsg(e.message));
+    api<Data>(`/api/images/${id}`).then((data) => {
+      if (!alive) return;
+      apply(data);
+      // A photo with no saved scale is checked once for the printed calibration card.
+      const saved = data.measurementSet ? (JSON.parse(data.measurementSet.calibration_json) as CalibrationStatus) : null;
+      if (!autoScan.current && (!saved || saved.kind === "none")) { autoScan.current = true; void findCard(true, data.image); }
+    }).catch((e) => alive && setMsg(e.message));
     return () => { alive = false; };
   }, [id]);
 
@@ -111,6 +121,34 @@ export default function ImagePage() {
     } catch (e) { setMsg((e as Error).message); }
   }
 
+  /** Looks for the printed calibration card in the photo and, if found, sets the scale from its 50 mm edge. */
+  async function findCard(auto: boolean, dims?: { width: number; height: number }) {
+    setScanning(true);
+    try {
+      const img = new Image();
+      img.src = imageUrl(id);
+      await img.decode();
+      const c = document.createElement("canvas");
+      c.width = img.naturalWidth; c.height = img.naturalHeight;
+      const ctx = c.getContext("2d", { willReadFrequently: true })!;
+      ctx.drawImage(img, 0, 0);
+      const found = detectCard(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+      if (!found) {
+        if (!auto) setCardMsg({ tone: "info", text: "No calibration card found in this photo. Use the manual scale below, or retake the photo with the card held beside the face." });
+        return;
+      }
+      const dim = dims ?? d?.image ?? { width: c.width, height: c.height };
+      const sx = dim.width / c.width, sy = dim.height / c.height;
+      const pt = (p: Point) => ({ x: p.x * sx, y: p.y * sy });
+      const p1 = pt(found.corner), p2 = pt(found.xMarker);
+      setCal({ ...scaleCalibration(p1, p2, CARD.edgeXMm, `Calibration card ${CARD.version}, found automatically`), method: "card", tiltPct: Math.round(found.tiltPct * 10) / 10, markers: [p1, p2, pt(found.yMarker)] } as CalibrationStatus);
+      setCardMsg(found.tilted
+        ? { tone: "warn", text: `Calibration card found, but its two edges disagree by ${found.tiltPct.toFixed(1)}%, so it was tilted away from the camera. Millimetre values may be off by that much. Retake if you can.` }
+        : { tone: "good", text: `Calibration card found and the scale is set (edges agree within ${found.tiltPct.toFixed(1)}%). Press Save to store it.` });
+    } catch { if (!auto) setCardMsg({ tone: "info", text: "The photo could not be scanned for the card." }); }
+    finally { setScanning(false); }
+  }
+
   async function save() {
     setMsg("");
     try {
@@ -154,10 +192,15 @@ export default function ImagePage() {
   async function showAudit() { setAuditRows(await api<AuditRow[]>(`/api/audit?type=image&id=${id}`)); }
 
   const photo = readPhotoSource(d.image.camera_json);
+  const cardMarks = cal.kind === "scale_reference" && cal.method === "card" && cal.markers?.length === 3 ? (() => {
+    const [o, x, y] = cal.markers!; const r = Math.max(6, d.image.width / 120), sw = Math.max(2, d.image.width / 500);
+    return <g><polyline points={`${x.x},${x.y} ${o.x},${o.y} ${y.x},${y.y}`} fill="none" stroke="#10b981" strokeWidth={sw} strokeDasharray={`${sw * 3} ${sw * 2}`} />
+      {[o, x, y].map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={r} fill="none" stroke="#10b981" strokeWidth={sw} />)}</g>;
+  })() : null;
   const calExtra = calPts.length ? (
     <g>{calPts.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={Math.max(4, d.image.width / 220)} fill="#a855f7" stroke="white" />)}
       {calPts.length === 2 && <line x1={calPts[0].x} y1={calPts[0].y} x2={calPts[1].x} y2={calPts[1].y} stroke="#a855f7" strokeWidth={Math.max(2, d.image.width / 600)} />}</g>
-  ) : null;
+  ) : cardMarks;
 
   return (
     <div className="space-y-4">
@@ -234,9 +277,13 @@ export default function ImagePage() {
 
           <div id="calibration" className="card space-y-2">
             <h2 className="h2">Calibration</h2>
-            <p>Status: <b>{cal.kind === "none" ? "Uncalibrated – ratios and angles only" : `Scale reference (${cal.knownMm} mm, ${cal.mmPerPx.toFixed(4)} mm/px)`}</b></p>
+            <p>Status: <b>{cal.kind === "none" ? "Uncalibrated – ratios and angles only" : cal.method === "card" ? `Calibration card (${cal.mmPerPx.toFixed(4)} mm/px${cal.tiltPct != null ? `, edges within ${cal.tiltPct}%` : ""})` : `Scale reference (${cal.knownMm} mm, ${cal.mmPerPx.toFixed(4)} mm/px)`}</b></p>
+            {cardMsg && <p className={`rounded-xl p-2.5 text-xs ${cardMsg.tone === "good" ? "bg-emerald-50 text-emerald-900" : cardMsg.tone === "warn" ? "bg-amber-50 text-amber-900" : "bg-[#f6f3fc] text-ink"}`} role="status">{cardMsg.text}</p>}
             {!calibrating ? (
-              <button className="btn-secondary" onClick={() => { setPlacing(null); setCalPts([]); setCalibrating(true); }}>Set scale from ruler in photo</button>
+              <div className="flex flex-wrap gap-2">
+                <button className="btn-primary" disabled={scanning} onClick={() => findCard(false)}>{scanning ? "Looking for the card…" : "Find calibration card"}</button>
+                <button className="btn-secondary" onClick={() => { setPlacing(null); setCalPts([]); setCalibrating(true); setCardMsg(null); }}>Set scale by hand</button>
+              </div>
             ) : (
               <div className="space-y-2 rounded-2xl bg-[#f6f3fc] p-3">
                 <p className="text-xs">Click two points a known distance apart in the facial plane (a ruler, scale sticker or calibration card), then enter the true distance.</p>
@@ -244,8 +291,8 @@ export default function ImagePage() {
                   <button className="btn-primary" onClick={applyCalibration}>Apply</button><button className="btn-secondary" onClick={() => setCalibrating(false)}>Cancel</button></div>
               </div>
             )}
-            {cal.kind === "none" && !calibrating && <p className="text-xs text-muted">Angles and ratios are shown now. Millimetre values need a scale reference in the photo.</p>}
-            {cal.kind !== "none" && <button className="link text-xs" onClick={() => setCal({ kind: "none" })}>Remove calibration</button>}
+            {cal.kind === "none" && !calibrating && <p className="text-xs text-muted">Angles and ratios are shown now. Millimetre values need the <Link className="link" href="/calibration-card">printed calibration card</Link> or a ruler in the photo, held beside the face in the same plane.</p>}
+            {cal.kind !== "none" && <button className="link text-xs" onClick={() => { setCal({ kind: "none" }); setCardMsg(null); }}>Remove calibration</button>}
           </div>
 
           <div id="save" className="card space-y-2">

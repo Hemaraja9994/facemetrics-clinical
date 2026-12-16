@@ -59,6 +59,12 @@ export type CalibrationStatus =
       knownMm: number;
       mmPerPx: number;
       note?: string;
+      /** "card" when the printed calibration card was found automatically; manual otherwise. */
+      method?: "manual" | "card";
+      /** For the card: how far its two edges disagree, in percent (above 5% the card was tilted). */
+      tiltPct?: number;
+      /** For the card: the three marker centres, for display. */
+      markers?: Point[];
     };
 
 export type MeasurementKind = "angle" | "ratio" | "distance" | "index" | "offset";

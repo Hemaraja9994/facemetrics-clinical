@@ -33,7 +33,10 @@ function validateCalibration(c: CalibrationStatus | undefined): CalibrationStatu
   if (c.kind === "scale_reference") {
     const px = Math.hypot(c.p1.x - c.p2.x, c.p1.y - c.p2.y);
     if (!(px > 10) || !(c.knownMm > 0 && c.knownMm < 500)) throw new HttpError(400, "Invalid scale reference");
-    return { kind: "scale_reference", p1: c.p1, p2: c.p2, knownMm: c.knownMm, mmPerPx: c.knownMm / px, note: c.note };
+    const method = c.method === "card" ? "card" : "manual";
+    const tiltPct = method === "card" && Number.isFinite(c.tiltPct) ? Math.round(Number(c.tiltPct) * 10) / 10 : undefined;
+    const markers = method === "card" && Array.isArray(c.markers) ? c.markers.slice(0, 3).filter((m) => Number.isFinite(m?.x) && Number.isFinite(m?.y)).map((m) => ({ x: m.x, y: m.y })) : undefined;
+    return { kind: "scale_reference", p1: c.p1, p2: c.p2, knownMm: c.knownMm, mmPerPx: c.knownMm / px, note: typeof c.note === "string" ? c.note.slice(0, 200) : undefined, method, tiltPct, markers };
   }
   throw new HttpError(400, "Unknown calibration type");
 }
