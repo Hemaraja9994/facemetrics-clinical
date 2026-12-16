@@ -1186,6 +1186,7 @@ section[id] { scroll-margin-top: 84px; }
 .sign-card[data-state="changed"] { border-color: #fdba74; background: #fff7ed; }
 .sign-card[data-state="revoked"] { opacity: .65; }
 .sign-card img { max-height: 54px; max-width: 160px; object-fit: contain; }
+@media (max-width: 639px) { .sign-card { flex-direction: column; gap: 8px; } }
 .status-pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; }
 .status-pill.is-signed { background: #ecfdf5; color: #065f46; }
 .status-pill.is-unsigned { background: #f3efff; color: #3b1d9e; }
@@ -1211,3 +1212,9 @@ section[id] { scroll-margin-top: 84px; }
 .dictate-btn.is-recording { background: #c2410c; border-color: #c2410c; color: #fff; animation: dictate-pulse 1.4s ease-in-out infinite; }
 @keyframes dictate-pulse { 50% { box-shadow: 0 0 0 5px rgba(249, 115, 22, .25); } }
 @media (prefers-reduced-motion: reduce) { .dictate-btn.is-recording { animation: none; } }
+.bar-track { display: block; height: 10px; border-radius: 999px; background: #f3f0fa; overflow: hidden; }
+.bar-fill { display: block; height: 100%; border-radius: 999px; background: #5b30d9; }
+.attn-row { display: flex; align-items: center; gap: 10px; padding: 8px 6px; margin: 0 -6px; border-radius: 10px; }
+.attn-row:hover { background: #faf8ff; }
+.attn-tag { flex-shrink: 0; border-radius: 999px; background: #f3efff; color: #3b1d9e; font-size: 11px; font-weight: 600; padding: 2px 8px; }
+.attn-tag.is-urgent { background: #fff1e6; color: #9a3412; }

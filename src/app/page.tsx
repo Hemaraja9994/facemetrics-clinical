@@ -9,6 +9,7 @@ import { ModuleIcon } from "@/components/graphics";
 import type { ModuleId } from "@/lib/types";
 import { ActionLink, PageHero, StatTile } from "@/components/ui";
 import { formatDate, formatDateTime } from "@/lib/dates";
+import DashboardPanels from "@/components/DashboardPanels";
 
 interface SessionRow { id: string; subject_id: string; module: ModuleId; timepoint: string; created_at: string; image_count: number }
 interface Me { email: string; displayName: string | null; role: string }
@@ -45,6 +46,8 @@ export default function Dashboard() {
         <ActionLink href="/subjects" title="All subjects" tone="blue" icon={Users} />
         <ActionLink href="/reference" title="Reference & protocol" tone="coral" icon={BookOpen} />
       </div>
+
+      <DashboardPanels />
 
       <section aria-labelledby="modules-h">
         <h2 id="modules-h" className="h2 mb-2">Surgical modules</h2>

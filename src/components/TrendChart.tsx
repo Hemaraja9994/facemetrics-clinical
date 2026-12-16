@@ -32,7 +32,7 @@ export default function TrendChart({ title, unit, points, min, max, height = 200
   const iw = w - L - R, ih = height - T - B;
   const x = (i: number) => L + (points.length === 1 ? iw / 2 : (i / (points.length - 1)) * iw);
   const y = (v: number) => T + ih - ((v - lo) / (hi - lo)) * ih;
-  const ticks = Array.from({ length: 4 }, (_, i) => lo + ((hi - lo) * i) / 3);
+  const ticks = niceTicks(lo, hi);
   const path = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(" ");
   const every = Math.max(1, Math.ceil(points.length / Math.max(2, Math.floor(iw / 70))));
   const h = hover !== null ? points[hover] : null;
@@ -74,4 +74,14 @@ export default function TrendChart({ title, unit, points, min, max, height = 200
       </div>
     </figure>
   );
+}
+
+/** Round-number gridlines (1, 2 or 5 times a power of ten) inside lo..hi, about four of them. */
+function niceTicks(lo: number, hi: number): number[] {
+  const raw = (hi - lo) / 3;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? 10 * mag;
+  const out: number[] = [];
+  for (let t = Math.ceil(lo / step - 1e-9) * step; t <= hi + 1e-9; t += step) out.push(Number(t.toFixed(10)));
+  return out;
 }

@@ -40,4 +40,5 @@ const nextConfig: NextConfig = {
 
 export default nextConfig;
 
-initOpenNextCloudflareForDev();
+// Remote bindings (Workers AI) need a Cloudflare API token; without one, local dev uses sample AI output.
+initOpenNextCloudflareForDev({ remoteBindings: Boolean(process.env.CLOUDFLARE_API_TOKEN) });
