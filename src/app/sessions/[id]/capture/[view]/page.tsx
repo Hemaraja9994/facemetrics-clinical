@@ -1,14 +1,16 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import CameraCapture, { type CaptureResult } from "@/components/CameraCapture";
 import PhotoUpload from "@/components/PhotoUpload";
 import { PageHero } from "@/components/ui";
 import { ViewGlyph } from "@/components/graphics";
 import { savePhoto } from "@/lib/client/savePhoto";
-import { VIEW_LABELS } from "@/lib/modules/registry";
-import type { ViewId } from "@/lib/types";
+import { MODULE_BY_ID, moduleViews, PHOTO_PREPARATION, VIEW_LABELS } from "@/lib/modules/registry";
+import type { ModuleId, ViewId } from "@/lib/types";
+import { api } from "@/lib/client/api";
+import { MiniCompass } from "@/components/compass/FaceCompass";
 import dynamic from "next/dynamic";
 
 const PoseGuide3D = dynamic(() => import("@/components/pose/PoseGuide3D"), { ssr: false });
@@ -18,6 +20,9 @@ export default function CapturePage() {
   const router = useRouter();
   const [err, setErr] = useState("");
   const [mode, setMode] = useState<"camera" | "upload">("camera");
+  const [sess, setSess] = useState<{ session: { module: ModuleId }; images: { id: string; view: ViewId }[] } | null>(null);
+  useEffect(() => { api<{ session: { module: ModuleId }; images: { id: string; view: ViewId }[] }>(`/api/sessions/${id}`).then(setSess).catch(() => {}); }, [id]);
+  const mod = sess ? MODULE_BY_ID[sess.session.module] : null;
 
   const onCapture = useCallback(async (r: CaptureResult) => {
     setErr("");
@@ -48,6 +53,14 @@ export default function CapturePage() {
           <PhotoUpload view={view} onSave={onCapture} />
         </>
       )}
+      <div className="grid gap-3 md:grid-cols-2">
+        {mod && sess && <section className="card"><MiniCompass sessionId={id} views={moduleViews(mod)} current={view} images={sess.images} /></section>}
+        <details className="card prep-tips">
+          <summary className="cursor-pointer font-semibold text-ink">Before any photograph</summary>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink">{PHOTO_PREPARATION.map((t) => <li key={t}>{t}</li>)}</ul>
+          {mod && <p className="mt-2 text-xs text-muted">{mod.name}: {mod.framing.format.toLowerCase()} framing at {mod.framing.ratio}. {mod.framing.crop}</p>}
+        </details>
+      </div>
     </div>
   );
 }

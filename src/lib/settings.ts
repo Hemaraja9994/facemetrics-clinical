@@ -10,9 +10,11 @@ export interface AppSettings {
   ethics_ref: string;
   /** Institution name printed at the top of reports. */
   institution: string;
+  /** Planned number of subjects for the study (0 = not set), shown on the study cockpit. */
+  study_target_n: number;
 }
 
-export const DEFAULT_SETTINGS: AppSettings = { mode: "research", ai_enabled: true, ethics_ref: "", institution: "" };
+export const DEFAULT_SETTINGS: AppSettings = { mode: "research", ai_enabled: true, ethics_ref: "", institution: "", study_target_n: 0 };
 
 export function aiLabel(mode: UseMode): string {
   return mode === "research" ? "AI draft for clinical validation – not for diagnosis" : "AI-assisted – reviewed by the clinician";

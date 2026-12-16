@@ -2,7 +2,7 @@ import { audit, env, handle, HttpError, newId, requireUser, str } from "@/lib/se
 import { putPhoto } from "@/lib/server/photos";
 import type { ViewId } from "@/lib/types";
 
-const VIEWS: ViewId[] = ["frontal", "frontal_smile", "right_lateral", "left_lateral", "right_oblique", "left_oblique", "basal"];
+import { ALL_VIEWS as VIEWS } from "@/lib/modules/registry";
 // Uploaded DSLR photos are kept at up to 6000 px on the long side; Workers KV takes values up to 25 MiB.
 const MAX_BYTES = 20 * 1024 * 1024;
 const SOURCES = ["live", "live_external", "upload", "import"] as const;

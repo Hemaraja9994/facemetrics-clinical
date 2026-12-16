@@ -73,6 +73,27 @@ export const VIEW_TARGETS: Record<ViewId, ViewTarget> = {
   right_lateral: { expression: "any", meshRequired: false },
   left_lateral: { expression: "any", meshRequired: false },
   basal: { expression: "any", meshRequired: false },
+  // Henderson 2005 views. Expressions are checked for head position only (the expression itself is the point of the photo).
+  right_lateral_smile: { expression: "any", meshRequired: false },
+  posterior: { expression: "any", meshRequired: false },
+  frontal_pucker: { yaw: [-5, 5], pitchTol: 6, rollTol: 3, faceHeight: [0.45, 0.75], expression: "any", meshRequired: true },
+  nose_wrinkle: { yaw: [-5, 5], pitchTol: 6, rollTol: 3, faceHeight: [0.45, 0.75], expression: "any", meshRequired: true },
+  eyes_closed_tight: { yaw: [-5, 5], pitchTol: 6, rollTol: 3, faceHeight: [0.45, 0.75], expression: "any", meshRequired: true },
+  brow_raised: { yaw: [-5, 5], pitchTol: 6, rollTol: 3, expression: "any", meshRequired: true },
+  brow_frown: { yaw: [-5, 5], pitchTol: 6, rollTol: 3, expression: "any", meshRequired: true },
+  // Eye close-ups crop the face, so the face model may not find it: checked for exposure and sharpness only.
+  eyes_closed: { expression: "any", meshRequired: false },
+  eyes_upgaze: { expression: "any", meshRequired: false },
+  eyes_squint: { expression: "any", meshRequired: false },
+};
+
+/** What the operator lines up by eye where the face model cannot check the position. */
+const ALIGN_HINT: Partial<Record<ViewId, string>> = {
+  basal: "Nasal tip aligned midway between the medial canthi",
+  posterior: "Back of the head square to the camera, both ears seen equally, hair held clear of the ears",
+  eyes_closed: "Close-up of both eyes and brows, eyes gently closed, head level",
+  eyes_upgaze: "Close-up of both eyes and brows, patient looks up without raising the brows",
+  eyes_squint: "Close-up of both eyes and brows, patient squints hard",
 };
 
 export function evaluateQuality(inp: GateInput): QualityReport {
@@ -144,9 +165,9 @@ export function evaluateQuality(inp: GateInput): QualityReport {
   }
 
   if (!t.meshRequired) {
-    checks.push({ id: "operator_alignment", label: "Operator confirms view alignment against the guide", passed: true, severity: "advisory", hint: inp.view === "basal" ? "Nasal tip aligned midway between the medial canthi" : "Frankfort horizontal level; full profile, no other-side eyelashes visible" });
+    checks.push({ id: "operator_alignment", label: "Operator confirms view alignment against the guide", passed: true, severity: "advisory", hint: ALIGN_HINT[inp.view] ?? "Frankfort horizontal level; full profile, no other-side eyelashes visible" });
   }
-  checks.push({ id: "operator_checklist", label: "Spectacles removed, hair off forehead and ears", passed: true, severity: "advisory" });
+  checks.push({ id: "operator_checklist", label: "Hair clipped back off the forehead and both ears; glasses and jewellery off; plain gown, no collar", passed: true, severity: "advisory" });
 
   const required = checks.filter((c) => c.severity === "required");
   const passed = required.every((c) => c.passed);

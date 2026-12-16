@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/client/api";
 import { landmarkDisplacements, registerLandmarks, STABLE_POINTS } from "@/lib/compare/change";
 import { formatDate } from "@/lib/dates";
-import { VIEW_LABELS } from "@/lib/modules/registry";
+import { ALL_VIEWS, VIEW_LABELS } from "@/lib/modules/registry";
 import type { Landmark, ModuleId, ViewId } from "@/lib/types";
 import BeforeAfter from "@/components/compare/BeforeAfter";
 
@@ -12,7 +12,8 @@ interface Row { id: string; view: ViewId; captured_at: string; timepoint: string
 interface ImgData { image: { id: string; width: number; height: number }; landmarkSets: { landmarks_json: string }[] }
 interface Pair { view: ViewId; a: Row; b: Row; A: ImgData; B: ImgData }
 
-const VIEW_ORDER: ViewId[] = ["frontal", "base", "right_lateral", "left_lateral", "right_oblique", "left_oblique", "frontal_smile"] as ViewId[];
+const FIRST: ViewId[] = ["frontal", "basal", "right_lateral", "left_lateral", "right_oblique", "left_oblique"];
+const VIEW_ORDER: ViewId[] = [...FIRST, ...ALL_VIEWS.filter((v) => !FIRST.includes(v))];
 
 /** First and latest photograph of each standard view, side by side and aligned, for the follow-up PDF. */
 export default function ReportBeforeAfter({ subjectId, sessions, max = 3, onReady }: { subjectId: string; sessions: { id: string; module: string; timepoint: string }[]; max?: number; onReady?: () => void }) {

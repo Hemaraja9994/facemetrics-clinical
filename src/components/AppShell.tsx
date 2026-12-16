@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore } from "react";
-import { BookOpen, ChevronRight, Crosshair, CircleUser, ClipboardCheck, House, IdCard, Info, PanelLeftClose, PanelLeftOpen, Plus, UserPlus, Users } from "lucide-react";
+import { BookOpen, ChevronRight, Crosshair, CircleUser, ClipboardCheck, FlaskConical, House, IdCard, Info, PanelLeftClose, PanelLeftOpen, Plus, UserPlus, Users } from "lucide-react";
 import { api } from "@/lib/client/api";
 import { initials } from "@/components/ui";
 import { FaceMetricsMark } from "@/components/graphics";
 import { TEAM_LINE } from "@/lib/team";
 import InstallButton from "@/components/InstallButton";
+import QuickSearch from "@/components/progress/QuickSearch";
 
 interface Me { email: string; displayName: string | null; role: string }
 
@@ -20,6 +21,7 @@ const DASHBOARD: NavItem = { href: "/", label: "Dashboard", short: "Home", icon:
 const SUBJECTS: NavItem = { href: "/subjects", label: "Subjects", short: "Subjects", icon: IdCard, match: (p) => (p.startsWith("/subjects") && p !== "/subjects/new") || p.startsWith("/sessions") || p.startsWith("/images") };
 const REGISTER: NavItem = { href: "/subjects/new", label: "Register subject", short: "Register", icon: UserPlus, match: (p) => p === "/subjects/new" };
 const REFERENCE: NavItem = { href: "/reference", label: "Reference & protocol", short: "Reference", icon: BookOpen, match: (p) => p.startsWith("/reference") };
+const STUDY: NavItem = { href: "/study", label: "Study cockpit", short: "Study", icon: FlaskConical, match: (p) => p.startsWith("/study") };
 const RELIABILITY: NavItem = { href: "/reliability", label: "Reliability studies", short: "Reliability", icon: ClipboardCheck, match: (p) => p.startsWith("/reliability") };
 const CALCARD: NavItem = { href: "/calibration-card", label: "Calibration card", short: "Card", icon: Crosshair, match: (p) => p.startsWith("/calibration-card") };
 const ABOUT: NavItem = { href: "/about", label: "About", short: "About", icon: Info, match: (p) => p.startsWith("/about") };
@@ -29,13 +31,13 @@ const ACCOUNT: NavItem = { href: "/account", label: "Account", short: "Account",
 /** Side menu groups (tablet rail and desktop sidebar). */
 const GROUPS: { title: string; items: NavItem[] }[] = [
   { title: "Workspace", items: [DASHBOARD, SUBJECTS, REGISTER] },
-  { title: "Research", items: [RELIABILITY] },
+  { title: "Research", items: [STUDY, RELIABILITY] },
   { title: "Knowledge", items: [REFERENCE, CALCARD, ABOUT] },
   { title: "Admin", items: [TEAM, ACCOUNT] },
 ];
 
 /** Phone bottom tab bar. */
-const TABS: NavItem[] = [DASHBOARD, SUBJECTS, REFERENCE, TEAM, ACCOUNT];
+const TABS: NavItem[] = [DASHBOARD, SUBJECTS, STUDY, REFERENCE, ACCOUNT];
 
 const ROLE_LABEL: Record<string, string> = { admin: "Administrator", surgeon: "Surgeon", staff: "Staff" };
 
@@ -57,6 +59,7 @@ function crumbsFor(path: string): Crumb[] {
     case "reference": return [{ label: "Reference & protocol" }];
     case "calibration-card": return [{ label: "Calibration card" }];
     case "reliability": return seg.length === 1 ? [{ label: "Reliability" }] : [{ label: "Reliability", href: "/reliability" }, { label: "Study" }];
+    case "study": return [{ label: "Study cockpit" }];
     case "about": return [{ label: "About" }];
     case "users": return [{ label: "Team" }];
     case "account": return [{ label: "Account" }];
@@ -177,6 +180,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 </ol>
               </nav>
               <div className="ml-auto flex shrink-0 items-center gap-2">
+                <QuickSearch />
                 <InstallButton />
                 <Link href="/subjects/new" className="title-action" aria-label="Register a new subject" title="Register a new subject">
                   <Plus className="size-4" aria-hidden /><span className="hidden sm:inline">New subject</span>

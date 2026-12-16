@@ -12,6 +12,7 @@ export async function getSettings(): Promise<AppSettings> {
     if (r.key === "ai_enabled") s.ai_enabled = r.value !== "false";
     if (r.key === "ethics_ref") s.ethics_ref = r.value ?? "";
     if (r.key === "institution") s.institution = r.value ?? "";
+    if (r.key === "study_target_n") { const n = Number(r.value); if (Number.isInteger(n) && n >= 0) s.study_target_n = n; }
   }
   return s;
 }

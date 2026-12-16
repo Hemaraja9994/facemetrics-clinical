@@ -1,5 +1,6 @@
 import { LANDMARKS } from "@/lib/landmarks/catalog";
-import { MODULES } from "@/lib/modules/registry";
+import { MODULES, PHOTO_PREPARATION, PHOTO_STANDARD_CITATION, VIEW_LABELS } from "@/lib/modules/registry";
+import { ViewGlyph } from "@/components/graphics";
 import { INDIAN_REFERENCES, PENDING_SOURCES } from "@/lib/reference/india";
 import { VIEW_TARGETS } from "@/lib/quality/gates";
 import ReferenceEditor from "@/components/ReferenceEditor";
@@ -12,6 +13,7 @@ export default function ReferencePage() {
       <PageHero title="Reference & protocol" />
       <div className="chip-row">
         <a className="chip" href="#standard">Photographic standard</a>
+        <a className="chip" href="#series">Views by procedure</a>
         <a className="chip" href="#guide3d">3D view guide</a>
         <a className="chip" href="#atlas">Landmark atlas</a>
         {MODULES.map((m) => <a key={m.id} className="chip" href={`#mod-${m.id}`}>{m.name}</a>)}
@@ -24,8 +26,29 @@ export default function ReferencePage() {
         <p>Views and capture conditions follow the intent of the Institute of Medical Illustrators (IMI) guidance for rhinoplasty photography and published standards for photographic documentation in aesthetic surgery: consistent camera distance, focal length (avoid wide-angle selfie distance), camera height at the subject&apos;s eye level, diffuse even lighting, plain background, Frankfort horizontal level, neutral expression, spectacles removed and hair away from forehead and ears. The app enforces these with the live quality gates below; thresholds are pilot settings and will be tuned.</p>
         <div className="overflow-x-auto"><table className="data-table data-table-compact"><thead><tr><th>View</th><th>Head rotation</th><th>Tilt / level</th><th>Face height in frame</th><th>Expression</th><th>Mesh required</th></tr></thead>
           <tbody>{Object.entries(VIEW_TARGETS).map(([v, t]) => (
-            <tr key={v}><td>{v}</td><td>{t.yaw ? `${t.yaw[0]}° to ${t.yaw[1]}°` : "operator"}</td><td>{t.pitchTol !== undefined ? `±${t.pitchTol}° / ±${t.rollTol}°` : "operator"}</td>
+            <tr key={v}><td>{VIEW_LABELS[v as keyof typeof VIEW_LABELS]}</td><td>{t.yaw ? `${t.yaw[0]}° to ${t.yaw[1]}°` : "operator"}</td><td>{t.pitchTol !== undefined ? `±${t.pitchTol}° / ±${t.rollTol}°` : "operator"}</td>
               <td>{t.faceHeight ? `${t.faceHeight[0] * 100}–${t.faceHeight[1] * 100}%` : "—"}</td><td>{t.expression}</td><td>{t.meshRequired ? "yes" : "no"}</td></tr>))}</tbody></table></div>
+      </section>
+
+      <section id="series" className="card space-y-3">
+        <h2 className="h2">Views by procedure</h2>
+        <p>Each surgical module asks for the standardised series recommended by Henderson, Larrabee and Krieger (2005): the 5-view head series (frontal, both obliques, both laterals) plus the close-ups and expressions that show the anatomy of that operation. Optional views are offered on the session page and are not counted as missing.</p>
+        <div className="grid gap-3 lg:grid-cols-2">
+          {MODULES.map((m) => (
+            <div key={m.id} className="rounded-2xl border border-line p-3">
+              <h3 className="font-semibold text-ink">{m.name}</h3>
+              <p className="mt-0.5 text-xs text-muted">Close-up {m.framing.ratio}, {m.framing.format.toLowerCase()} framing. {m.framing.crop}</p>
+              <ul className="mt-2 flex flex-wrap gap-1.5">
+                {m.views.map((v) => <li key={v} className="series-chip"><ViewGlyph view={v} className="size-5 text-brand" />{VIEW_LABELS[v]}</li>)}
+                {(m.optionalViews ?? []).map((v) => <li key={v} className="series-chip is-optional"><ViewGlyph view={v} className="size-5" />{VIEW_LABELS[v]} <span className="text-[10px] font-semibold uppercase">optional</span></li>)}
+              </ul>
+              {m.framing.note && <p className="mt-2 text-xs text-ink">{m.framing.note}</p>}
+            </div>
+          ))}
+        </div>
+        <h3 className="text-sm font-semibold text-ink">Before any photograph</h3>
+        <ul className="list-disc pl-5">{PHOTO_PREPARATION.map((x) => <li key={x}>{x}</li>)}</ul>
+        <p className="text-xs text-muted">The reproduction ratios (1:3, 1:10 and so on) are those given for a 35 mm camera. With a phone or a different sensor, match the framing described instead: what fills the frame matters, not the ratio itself. Source: {PHOTO_STANDARD_CITATION}</p>
       </section>
 
       <section id="guide3d" className="card space-y-2">

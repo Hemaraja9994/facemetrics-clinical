@@ -14,7 +14,18 @@ export type ViewId =
   | "left_lateral"
   | "right_oblique"
   | "left_oblique"
-  | "basal";
+  | "basal"
+  // Henderson 2005 procedure-specific views (documentation photographs, no automatic measurements)
+  | "right_lateral_smile"
+  | "posterior"
+  | "frontal_pucker"
+  | "nose_wrinkle"
+  | "eyes_closed"
+  | "eyes_closed_tight"
+  | "eyes_upgaze"
+  | "eyes_squint"
+  | "brow_raised"
+  | "brow_frown";
 
 /** Patient side, always from the PATIENT's perspective (not the viewer's). */
 export type PatientSide = "R" | "L" | "midline";

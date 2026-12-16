@@ -78,6 +78,9 @@ export function ModuleIcon({ module, className = "size-5" }: { module: ModuleId;
   );
 }
 
+const FRONTAL_FAMILY = new Set<ViewId>(["frontal", "frontal_smile", "frontal_pucker", "nose_wrinkle", "eyes_closed_tight", "brow_raised", "brow_frown"]);
+const CLOSE_UP = new Set<ViewId>(["eyes_closed", "eyes_upgaze", "eyes_squint"]);
+
 /** Head pictogram for each standard photographic view (32 × 32). Patient-right views face the viewer's right. */
 export function ViewGlyph({ view, className = "size-8" }: { view: ViewId; className?: string }) {
   const mirror = view === "left_lateral" || view === "left_oblique";
@@ -85,23 +88,48 @@ export function ViewGlyph({ view, className = "size-8" }: { view: ViewId; classN
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden focusable="false">
       <g transform={mirror ? "translate(32 0) scale(-1 1)" : undefined}>
-        {(view === "frontal" || view === "frontal_smile") && (
+        {FRONTAL_FAMILY.has(view) && (
           <g {...s}>
             <path d="M16 4c-5.2 0-8.3 3.9-8.3 8.9 0 6 3.8 12.1 8.3 12.1s8.3-6.1 8.3-12.1C24.3 7.9 21.2 4 16 4Z" />
-            <path d="M16 6.5v16.5" strokeDasharray="1 1.8" strokeWidth="1" opacity="0.6" />
-            <circle cx="12.4" cy="12.8" r="0.9" fill="currentColor" stroke="none" />
-            <circle cx="19.6" cy="12.8" r="0.9" fill="currentColor" stroke="none" />
-            <path d="M15.2 17h1.6" />
-            {view === "frontal" ? <path d="M13.6 20.4h4.8" /> : <path d="M12.8 19.8c1.8 2 4.6 2 6.4 0" />}
+            {view === "frontal" && <path d="M16 6.5v16.5" strokeDasharray="1 1.8" strokeWidth="1" opacity="0.6" />}
+            {view === "eyes_closed_tight" ? <><path d="M11 12.4l2.8.5-2.8.6M21 12.4l-2.8.5 2.8.6" strokeWidth="1.2" /></>
+              : <><circle cx="12.4" cy="12.8" r="0.9" fill="currentColor" stroke="none" /><circle cx="19.6" cy="12.8" r="0.9" fill="currentColor" stroke="none" /></>}
+            {view === "brow_raised" && <><path d="M10.6 9.4c1-.9 2.4-1 3.4-.4M21.4 9.4c-1-.9-2.4-1-3.4-.4" /><path d="M12.5 6.6h7M13 5.2h6" strokeWidth="1" opacity="0.7" /></>}
+            {view === "brow_frown" && <><path d="M10.6 10.2l3.6 1.1M21.4 10.2l-3.6 1.1" /><path d="M15.2 8.6v2.4M16.8 8.6v2.4" strokeWidth="1" opacity="0.8" /></>}
+            {view === "nose_wrinkle" ? <path d="M14.6 15.2l1.4.6 1.4-.6M14.8 16.6h2.4" strokeWidth="1.1" /> : <path d="M15.2 17h1.6" />}
+            {view === "frontal_smile" ? <path d="M12.8 19.8c1.8 2 4.6 2 6.4 0" />
+              : view === "frontal_pucker" ? <circle cx="16" cy="20.4" r="1.3" />
+              : <path d="M13.6 20.4h4.8" />}
             <path d="M12 25.5v2.5M20 25.5v2.5" />
           </g>
         )}
-        {(view === "right_lateral" || view === "left_lateral") && (
+        {CLOSE_UP.has(view) && (
+          <g {...s}>
+            <rect x="3" y="9" width="26" height="14" rx="3" strokeWidth="1.2" opacity="0.55" />
+            <path d="M6 13.2c1.6-1 4-1.2 5.8-.4M26 13.2c-1.6-1-4-1.2-5.8-.4" />
+            {view === "eyes_closed" && <path d="M6.6 17.2c1.6 1.2 3.8 1.2 5.4 0M20 17.2c1.6 1.2 3.8 1.2 5.4 0" />}
+            {view === "eyes_squint" && <path d="M6.6 17.4c1.8-.9 3.6-.9 5.4 0M20 17.4c1.8-.9 3.6-.9 5.4 0M6.8 18.6l1 .9M24.2 18.6l1 .9" />}
+            {view === "eyes_upgaze" && <>
+              <path d="M6.4 17.2c1.6-1.6 4.2-1.6 5.8 0-1.6 1.6-4.2 1.6-5.8 0ZM19.8 17.2c1.6-1.6 4.2-1.6 5.8 0-1.6 1.6-4.2 1.6-5.8 0Z" />
+              <circle cx="9.3" cy="16.4" r="0.9" fill="currentColor" stroke="none" /><circle cx="22.7" cy="16.4" r="0.9" fill="currentColor" stroke="none" />
+            </>}
+          </g>
+        )}
+        {view === "posterior" && (
+          <g {...s}>
+            <path d="M16 4c-5.2 0-8.3 3.9-8.3 8.9 0 6 3.8 12.1 8.3 12.1s8.3-6.1 8.3-12.1C24.3 7.9 21.2 4 16 4Z" />
+            <path d="M7.9 12.5c-1.4-.4-2 .9-1.6 2.3.3 1.1 1.1 1.8 2 1.7M24.1 12.5c1.4-.4 2 .9 1.6 2.3-.3 1.1-1.1 1.8-2 1.7" strokeWidth="1.2" />
+            <path d="M11 7.5c1.8 1.6 2.6 4.4 2.4 7.4M16 5.8c.6 2.6.6 5.8 0 8.6M21 7.5c-1.8 1.6-2.6 4.4-2.4 7.4" strokeWidth="1" opacity="0.7" />
+            <path d="M12 25.5v2.5M20 25.5v2.5" />
+          </g>
+        )}
+        {(view === "right_lateral" || view === "left_lateral" || view === "right_lateral_smile") && (
           <g {...s}>
             <path d="M12.5 4.5c5.3 0 8.8 3.6 8.8 8.4 0 1.1.6 2 2.4 4.4.4.6.1 1.1-.5 1.2l-1.5.3v2c0 1.4-1 2.3-2.4 2.3h-1.6V28" />
             <path d="M12.5 4.5C8.6 4.5 6 7.9 6 12c0 3.1 1.2 5.4 3 7V28" />
             <circle cx="17.8" cy="11.8" r="0.9" fill="currentColor" stroke="none" />
             <path d="M10.4 12.4c.9-.5 1.9-.2 2.2.6.4 1.1-.3 2.4-1.6 2.3" strokeWidth="1.2" />
+            {view === "right_lateral_smile" && <path d="M18.4 20.6c.9.8 2 .9 2.9.3" strokeWidth="1.3" />}
           </g>
         )}
         {(view === "right_oblique" || view === "left_oblique") && (
