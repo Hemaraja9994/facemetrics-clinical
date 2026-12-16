@@ -10,6 +10,7 @@ import { MODULES, MODULE_BY_ID, TIMEPOINTS } from "@/lib/modules/registry";
 import type { ModuleId } from "@/lib/types";
 import { IconTile, PageHero, StatTile } from "@/components/ui";
 import { formatDate } from "@/lib/dates";
+import PhotoConsentCard from "@/components/clinical/PhotoConsentCard";
 import { CaseHistoryCard, MonitoringCard, useSubjectClinical } from "@/components/clinical/SubjectRecords";
 
 interface Subject { id: string; age_years: number | null; sex: string; ancestry_region: string | null; family_origin_region: string | null; skin_tone: string | null; previous_surgery: string | null; trauma: string | null; medical_history: string | null; consent_photography: number; consent_research: number; consent_publication: number; consent_at: string | null; retention_until: string | null }
@@ -67,17 +68,10 @@ export default function SubjectPage() {
         </section>
         <section id="consent" className="card space-y-2 text-sm">
           <h2 className="h2">Consent & history</h2>
-          <div className="list-row">
-            <IconTile icon={ShieldCheck} tone="blue" />
-            <div className="flex-1">Photography <b>{s.consent_photography ? "Yes" : "No"}</b></div>
-          </div>
+          <PhotoConsentCard subjectId={id} />
           <div className="list-row">
             <IconTile icon={ShieldCheck} tone="pink" />
-            <div className="flex-1">Research <b>{s.consent_research ? "Yes" : "No"}</b></div>
-          </div>
-          <div className="list-row">
-            <IconTile icon={ShieldCheck} tone="coral" />
-            <div className="flex-1">Publication <b>{s.consent_publication ? "Yes" : "No"}</b></div>
+            <div className="flex-1">Research data <b>{s.consent_research ? "Yes" : "No"}</b></div>
           </div>
           <p className="text-muted">Recorded {formatDate(s.consent_at)} · retain until {formatDate(s.retention_until)}</p>
           <p><span className="label">Previous surgery</span>{s.previous_surgery || "—"}</p>

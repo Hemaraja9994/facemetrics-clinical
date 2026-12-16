@@ -8,7 +8,9 @@ import MeasurementTable from "@/components/MeasurementTable";
 import { PageHero } from "@/components/ui";
 import { useBreadcrumb } from "@/components/AppShell";
 import { ViewGlyph } from "@/components/graphics";
-import { Download, FileSpreadsheet, History } from "lucide-react";
+import { Download, FileSpreadsheet, History, Newspaper } from "lucide-react";
+import PublicationExport from "@/components/clinical/PublicationExport";
+import { canDecide, useMe } from "@/lib/client/me";
 import { api, imageUrl } from "@/lib/client/api";
 import { landmarksForView, MAPPING_VERSION } from "@/lib/landmarks/catalog";
 import { evaluate, landmarksToPointMap, scaleCalibration } from "@/lib/measure/engine";
@@ -46,6 +48,8 @@ export default function ImagePage() {
   const [activeM, setActiveM] = useState<string | null>(null);
   const [refs, setRefs] = useState<ReferenceRange[]>([]);
   const [population, setPopulation] = useState("");
+  const [publishing, setPublishing] = useState(false);
+  const me = useMe();
   useEffect(() => { api<ReferenceRow[]>("/api/references").then((r) => setRefs(r.map(rowToRange))).catch(() => {}); }, []);
 
   function apply(data: Data) {
@@ -164,9 +168,11 @@ export default function ImagePage() {
         actions={<>
           <button className="btn-on-dark" onClick={exportCsv}><FileSpreadsheet className="size-4" aria-hidden /> CSV</button>
           <button className="btn-on-dark" onClick={exportAnnotated}><Download className="size-4" aria-hidden /> Annotated image</button>
+          {canDecide(me) && <button className="btn-on-dark" onClick={() => { setPublishing(true); setTimeout(() => document.getElementById("publication")?.scrollIntoView({ behavior: "smooth" }), 50); }}><Newspaper className="size-4" aria-hidden /> For publication</button>}
           <button className="btn-ghost-dark" onClick={showAudit}><History className="size-4" aria-hidden /> Audit</button>
         </>}
       />
+      {publishing && <PublicationExport imageId={id} subjectId={d.image.subject_id} width={d.image.width} height={d.image.height} landmarks={lms} onClose={() => setPublishing(false)} />}
       <div className="lg:hidden"><div className="chip-row">
         <a className="chip" href="#review">Review</a>
         <a className="chip" href="#calibration">Calibration</a>
