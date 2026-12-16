@@ -13,5 +13,9 @@ export const GET = handle(async (req: Request, { params }: Ctx) => {
     `SELECT id, view, width, height, captured_at, quality_passed, override_reason, quality_json, created_by
      FROM images WHERE session_id = ? AND deleted_at IS NULL ORDER BY captured_at`).bind(id).all();
   const { results: findings } = await db.prepare("SELECT * FROM findings WHERE session_id = ? ORDER BY created_at").bind(id).all();
-  return Response.json({ session, images, findings });
+  const { results: ms } = await db.prepare(
+    `SELECT m.image_id, m.results_json FROM measurement_sets m JOIN images i ON i.id = m.image_id
+     WHERE i.session_id = ? AND i.deleted_at IS NULL AND m.created_at = (SELECT MAX(created_at) FROM measurement_sets x WHERE x.image_id = m.image_id)`).bind(id).all<{ image_id: string; results_json: string }>();
+  const measurements = Object.fromEntries(ms.map((m) => [m.image_id, JSON.parse(m.results_json)]));
+  return Response.json({ session, images, findings, measurements });
 });

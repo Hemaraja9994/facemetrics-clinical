@@ -23,7 +23,7 @@ export default function CapturePage() {
       fd.set("camera_json", JSON.stringify(r.camera));
       const img = await api<{ id: string }>("/api/images", { method: "POST", body: fd });
       if (r.landmarks.length) {
-        const ls = await api<{ id: string }>(`/api/images/${img.id}/landmarks`, { method: "POST", json: { landmarks: r.landmarks, source: "auto", model_version: r.modelVersion } });
+        const ls = await api<{ id: string }>(`/api/images/${img.id}/landmarks`, { method: "POST", json: { landmarks: r.landmarks, mesh: r.mesh ?? undefined, source: "auto", model_version: r.modelVersion } });
         await api(`/api/images/${img.id}/measurements`, { method: "POST", json: { landmark_set_id: ls.id, calibration: { kind: "none" } } });
       }
       router.push(`/images/${img.id}`);

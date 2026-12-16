@@ -8,7 +8,7 @@ Standardized facial photodocumentation, quantitative anthropometric analysis, pr
 
 ---
 
-## What is in phase 1
+## Features (phases 1 and 2)
 
 | Area | Status |
 |---|---|
@@ -17,13 +17,18 @@ Standardized facial photodocumentation, quantitative anthropometric analysis, pr
 | Clinician landmark correction (drag / place), versioned with a required reason | Done |
 | Calibration by scale reference (ruler in the facial plane) | Done |
 | Rhinoplasty measurement set: frontal, lateral and basal | Done (definitions pending surgeon approval) |
-| Blepharoplasty & brow lift | Preview (8 frontal measures) |
-| Face & neck lift, otoplasty, lip | Planned (photos and findings recorded; measures listed) |
+| Blepharoplasty & brow lift: fissure width/height, MRD1/MRD2, inferior scleral show, lid crease height, canthal tilt, brow heights (medial/central/lateral) and asymmetry, brow contour; clinical findings (levator function, Bell phenomenon, snap-back, distraction…) | Done |
+| Face & neck lift: lower facial height and ratio, bigonial/facial width, jawline mirror asymmetry, jaw contour angles, cervicomental angle; complication flags for clinician review | Done |
+| Otoplasty: auricular height, width and index (lateral views), helix-to-head distance at three levels with R–L difference (frontal) | Done |
+| Lip: lip width, vermilion heights and ratio, Cupid's bow width/valley/peak asymmetry, philtral length, commissure offsets, lip-to-E-line (profile) | Done |
+| Post-operative regional tracking: 18 facial regions (dorsum, tip, alae, perinasal, infra-/periorbital, cheeks, lips, chin, jawline, forehead) with colour change (Δa*, ΔL*) and contour-area change after registration | Done |
+| Right/left summary across views of a session | Done |
+| Clinician-entered reference values and population selector (Indian data by default) | Done |
 | Pre/post comparison: landmark registration, displacement vectors, overlay, colour-change (Δa*) map, measurement change table | Done |
 | Subjects (pseudonymous), sessions, timepoints, consent, retention, surgeon-entered findings | Done |
 | Append-only audit trail, JSON / CSV / annotated-image export | Done |
 | PWA (manifest, service worker, installable) + Android packaging notes | Done |
-| Unit tests for geometry, measurements, quality gates and comparison | 44 tests |
+| Unit tests for geometry, all modules, quality gates, comparison and regions | 64 tests |
 
 ## How it works (plain-language overview)
 
@@ -41,7 +46,8 @@ src/lib/landmarks/catalog.ts   Landmark atlas + MediaPipe index mapping (MAPPING
 src/lib/landmarks/confidence.ts Heuristic confidence (documented, versioned)
 src/lib/measure/geometry.ts    Angles, distances, midline, Procrustes registration
 src/lib/measure/engine.ts      Measurement engine, calibration rule (PROTOCOL_VERSION)
-src/lib/modules/               Rhinoplasty definitions + module registry (other modules)
+src/lib/modules/               rhinoplasty, eyelid, lip, faceneck, otoplasty + registry
+src/lib/compare/regions.ts     Post-op facial regions (generated from the canonical mesh)
 src/lib/quality/gates.ts       Photo quality gates (QUALITY_VERSION)
 src/lib/compare/change.ts      Serial comparison maths
 src/lib/reference/india.ts     Indian reference data (cited, separate from code logic)
@@ -77,14 +83,14 @@ To run the real Cloudflare runtime locally: `npm run preview`.
    npx wrangler d1 create facemetrics           # copy the database_id into wrangler.jsonc
    npx wrangler r2 bucket create facemetrics-photos
    ```
-3. Apply the schema: `npm run db:migrate:remote`
+3. Apply the schema: `npm run db:migrate:remote` (run again after each update that adds a file in `migrations/`)
 4. Add users (roles: `admin`, `surgeon`, `staff`):
    ```bash
    npx wrangler d1 execute facemetrics --remote --command \
      "INSERT INTO users (email, display_name, role) VALUES ('surgeon@yourhospital.org','Dr X','surgeon')"
    ```
    Then deactivate the development user: `UPDATE users SET active = 0 WHERE email = 'dev.surgeon@example.org'`.
-5. Deploy: `npm run deploy`
+5. Deploy: `npm run deploy`. To deploy automatically from GitHub instead (Workers → Settings → Build), set **Build command** `npx opennextjs-cloudflare build` and **Deploy command** `npx opennextjs-cloudflare deploy`.
 6. **Protect the site with Cloudflare Access** (Zero Trust → Access → Applications → Self-hosted): add the app's domain, an identity provider (e.g. Google Workspace / One-time PIN to hospital e-mails) and a policy that allows only your staff. The app trusts the `Cf-Access-Authenticated-User-Email` header that Access adds, and additionally requires the user to exist in the `users` table. Keep `ALLOW_DEV_AUTH` = `"false"` in `wrangler.jsonc`.
 7. Optional: custom domain (Workers → your worker → Settings → Domains).
 

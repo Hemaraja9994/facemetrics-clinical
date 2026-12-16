@@ -9,7 +9,8 @@ import { api, imageUrl } from "@/lib/client/api";
 import { landmarksForView, MAPPING_VERSION } from "@/lib/landmarks/catalog";
 import { evaluate, landmarksToPointMap, scaleCalibration } from "@/lib/measure/engine";
 import { MODULE_BY_ID, VIEW_LABELS } from "@/lib/modules/registry";
-import type { CalibrationStatus, Landmark, MeasurementResult, ModuleId, Point, QualityReport, ViewId } from "@/lib/types";
+import type { CalibrationStatus, Landmark, MeasurementResult, ModuleId, Point, QualityReport, ReferenceRange, ViewId } from "@/lib/types";
+import { populations, rowToRange, type ReferenceRow } from "@/lib/reference/india";
 
 interface LS { id: string; parent_id: string | null; source: string; model_version: string | null; landmarks_json: string; reason: string | null; created_by: string; created_at: string }
 interface Data {
@@ -34,6 +35,9 @@ export default function ImagePage() {
   const [msg, setMsg] = useState("");
   const [auditRows, setAuditRows] = useState<AuditRow[] | null>(null);
   const [labels, setLabels] = useState(true);
+  const [refs, setRefs] = useState<ReferenceRange[]>([]);
+  const [population, setPopulation] = useState("");
+  useEffect(() => { api<ReferenceRow[]>("/api/references").then((r) => setRefs(r.map(rowToRange))).catch(() => {}); }, []);
 
   function apply(data: Data) {
     setD(data);
@@ -208,8 +212,12 @@ export default function ImagePage() {
       </div>
 
       <section className="card">
-        <div className="mb-2 flex items-center justify-between"><h2 className="h2">Measurements {dirty && <span className="text-xs font-normal text-amber-700">(live preview – not yet saved)</span>}</h2></div>
-        <MeasurementTable results={preview} sex={sex} />
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 className="h2">Measurements {dirty && <span className="text-xs font-normal text-amber-700">(live preview – not yet saved)</span>}</h2>
+          <label className="text-xs text-slate-600">Reference population{" "}
+            <select className="input inline-block w-auto" value={population} onChange={(e) => setPopulation(e.target.value)}>
+              <option value="">All loaded (Indian default)</option>{populations(refs).map((p) => <option key={p}>{p}</option>)}
+            </select></label></div>
+        <MeasurementTable results={preview} sex={sex} extraRefs={refs} population={population || undefined} />
         {mod.planned.length > 0 && <p className="mt-3 text-xs text-slate-500">Not yet automated (record as findings): {mod.planned.join("; ")}.</p>}
       </section>
 

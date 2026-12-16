@@ -10,7 +10,7 @@ import type { ReferenceRange } from "../types";
  * a clinician should confirm against the full text and add SDs.
  * Add new rows via the Reference page (clinician_entered) or a reviewed PR.
  */
-export const REFERENCE_VERSION = "fm-ref-india-0.1.0";
+export const REFERENCE_VERSION = "fm-ref-india-0.2.0";
 
 export const INDIAN_REFERENCES: ReferenceRange[] = [
   {
@@ -38,8 +38,24 @@ export const PENDING_SOURCES = [
   { topic: "Pre/post rhinoplasty angles, Indian patients (patient cohort, not normative), n=51", doi: "10.1007/s12070-023-03958-0" },
 ];
 
-export function findReferences(measurementId: string, sex?: "M" | "F"): ReferenceRange[] {
-  return INDIAN_REFERENCES.filter((r) => r.measurementId === measurementId && (!sex || r.sex === sex || r.sex === "all"));
+/** Row shape of the reference_ranges table (clinician-entered). */
+export interface ReferenceRow { id: string; measurement_id: string; population: string; sex: "M" | "F" | "all"; mean: number; sd: number | null; unit: ReferenceRange["unit"]; method: string; n: number | null; citation: string; doi: string | null }
+
+export function rowToRange(r: ReferenceRow): ReferenceRange {
+  return { measurementId: r.measurement_id, population: r.population, sex: r.sex, mean: r.mean, sd: r.sd ?? undefined, unit: r.unit, method: r.method, n: r.n ?? undefined,
+    source: { citation: r.citation, doi: r.doi ?? "" }, verified: "clinician_entered" };
+}
+
+/**
+ * Reference rows for a measurement: built-in Indian set plus clinician-entered rows,
+ * optionally restricted to one population (multi-population selector).
+ */
+export function findReferences(measurementId: string, sex?: "M" | "F", extra: ReferenceRange[] = [], population?: string): ReferenceRange[] {
+  return [...INDIAN_REFERENCES, ...extra].filter((r) => r.measurementId === measurementId && (!sex || r.sex === sex || r.sex === "all") && (!population || r.population === population));
+}
+
+export function populations(extra: ReferenceRange[] = []): string[] {
+  return [...new Set([...INDIAN_REFERENCES, ...extra].map((r) => r.population))].sort();
 }
 
 /** Descriptive z-score (only when mean and SD exist and units match). Never a diagnosis. */

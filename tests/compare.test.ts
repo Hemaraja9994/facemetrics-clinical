@@ -38,11 +38,11 @@ describe("colour change", () => {
     const [Lv, a, b] = rgbToLab(255, 255, 255);
     expect(Lv).toBeCloseTo(100, 1); expect(a).toBeCloseTo(0, 1); expect(b).toBeCloseTo(0, 1);
   });
-  it("a redder patch shows positive Δa* after removing global shift", () => {
+  it("a redder patch shows positive Δa* after removing the median global shift", () => {
     const n = 4, A = new Uint8ClampedArray(n * 4), B = new Uint8ClampedArray(n * 4);
     for (let i = 0; i < n; i++) { A.set([180, 140, 120, 255], i * 4); B.set(i === 0 ? [210, 120, 115, 255] : [180, 140, 120, 255], i * 4); }
     const r = colourChange(A, B, n);
     expect(r.deltaA[0]).toBeGreaterThan(5);
-    expect(r.deltaA[1]).toBeLessThan(0);
+    expect(Math.abs(r.deltaA[1])).toBeLessThan(0.5);
   });
 });

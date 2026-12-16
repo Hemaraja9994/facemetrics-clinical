@@ -85,19 +85,28 @@ export function rgbToLab(r: number, g: number, b: number): [number, number, numb
 /**
  * Per-pixel colour change between two ALIGNED RGBA buffers of equal size.
  * Returns Δa* (redness change: + = redder) and ΔL* (+ = lighter), after
- * removing the global mean shift to reduce whole-image exposure differences.
+ * removing the global exposure/white-balance shift. The shift is the MEDIAN
+ * change over the masked area, so a localised bruise does not bias it.
  */
 export function colourChange(a: ArrayLike<number>, b: ArrayLike<number>, n: number, mask?: ArrayLike<number>) {
   const da = new Float32Array(n), dL = new Float32Array(n);
-  let sa = 0, sL = 0, cnt = 0;
+  const sa: number[] = [], sL: number[] = [];
+  const step = Math.max(1, Math.floor(n / 20000)); // sample for the median
   for (let i = 0; i < n; i++) {
     if (mask && !mask[i]) continue;
     const A = rgbToLab(a[i * 4], a[i * 4 + 1], a[i * 4 + 2]);
     const B = rgbToLab(b[i * 4], b[i * 4 + 1], b[i * 4 + 2]);
     da[i] = B[1] - A[1]; dL[i] = B[0] - A[0];
-    sa += da[i]; sL += dL[i]; cnt++;
+    if (i % step === 0) { sa.push(da[i]); sL.push(dL[i]); }
   }
-  const ma = cnt ? sa / cnt : 0, mL = cnt ? sL / cnt : 0;
+  const ma = median(sa), mL = median(sL);
   for (let i = 0; i < n; i++) { if (mask && !mask[i]) continue; da[i] -= ma; dL[i] -= mL; }
   return { deltaA: da, deltaL: dL, globalShift: { a: ma, L: mL } };
+}
+
+export function median(v: number[]): number {
+  if (!v.length) return 0;
+  const s = [...v].sort((x, y) => x - y);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }

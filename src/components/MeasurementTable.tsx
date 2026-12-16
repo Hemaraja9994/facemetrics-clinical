@@ -1,6 +1,6 @@
 "use client";
 
-import type { MeasurementResult } from "@/lib/types";
+import type { MeasurementResult, ReferenceRange } from "@/lib/types";
 import { findReferences } from "@/lib/reference/india";
 
 const FLAG_TEXT: Record<string, string> = {
@@ -10,6 +10,8 @@ const FLAG_TEXT: Record<string, string> = {
   facial_width_is_mesh_surrogate: "face width is a mesh surrogate",
   corneal_reflex_protocol_required: "corneal reflex protocol required",
   not_computable: "not computable",
+  gonion_is_contour_surrogate: "gonion is a contour surrogate",
+  "2D_projection_prominence_best_with_calibrated_3D": "2D projection – 3D preferred",
 };
 
 export function flagText(f: string) {
@@ -24,7 +26,7 @@ export function formatValue(r: MeasurementResult): string {
   return v;
 }
 
-export default function MeasurementTable({ results, sex }: { results: MeasurementResult[]; sex?: "M" | "F" }) {
+export default function MeasurementTable({ results, sex, extraRefs = [], population }: { results: MeasurementResult[]; sex?: "M" | "F"; extraRefs?: ReferenceRange[]; population?: string }) {
   if (!results.length) return <p className="text-sm text-slate-500">No measurements for this view yet.</p>;
   return (
     <div className="overflow-x-auto">
@@ -34,8 +36,9 @@ export default function MeasurementTable({ results, sex }: { results: Measuremen
         </thead>
         <tbody>
           {results.map((r) => {
-            const refs = r.value === null ? [] : findReferences(r.id, sex).filter((x) => x.unit === r.unit);
-            const needsCal = r.value === null && r.unit === "mm" && findReferences(r.id, sex).length > 0;
+            const all = findReferences(r.id, sex, extraRefs, population);
+            const refs = r.value === null ? [] : all.filter((x) => x.unit === r.unit);
+            const needsCal = r.value === null && r.unit === "mm" && all.length > 0;
             return (
               <tr key={r.id} className="border-b border-slate-100 align-top">
                 <td className="px-2 py-2"><div className="font-medium">{r.name}</div><div className="text-xs text-slate-500">{r.formula}</div></td>
@@ -44,7 +47,7 @@ export default function MeasurementTable({ results, sex }: { results: Measuremen
                 <td className={`px-2 py-2 font-mono ${r.confidence < 0.6 ? "text-red-700" : r.confidence < 0.8 ? "text-amber-700" : "text-emerald-700"}`}>{r.confidence.toFixed(2)}</td>
                 <td className="px-2 py-2 text-xs">
                   {refs.length ? refs.map((x, i) => (
-                    <div key={i}>{x.mean}{x.sd ? ` ± ${x.sd}` : ""} {x.unit} ({x.sex}, {x.population}; <a className="underline" href={`https://doi.org/${x.source.doi}`} target="_blank" rel="noreferrer">source</a>)</div>
+                    <div key={i}>{x.mean}{x.sd ? ` ± ${x.sd}` : ""} {x.unit}{x.sd && r.value !== null ? ` (z ${((r.value - x.mean!) / x.sd).toFixed(1)})` : ""} ({x.sex}, {x.population}; {x.source.doi ? <a className="underline" href={`https://doi.org/${x.source.doi}`} target="_blank" rel="noreferrer">source</a> : x.source.citation})</div>
                   )) : needsCal ? <span className="text-slate-500">available after calibration</span> : <span className="text-slate-400">none loaded</span>}
                 </td>
                 <td className="px-2 py-2 text-xs">{r.flags.map((f) => <span key={f} className="mr-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-amber-900">{flagText(f)}</span>)}</td>

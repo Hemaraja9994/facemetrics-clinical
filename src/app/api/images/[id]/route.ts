@@ -12,7 +12,7 @@ export const GET = handle(async (req: Request, { params }: Ctx) => {
      FROM images i JOIN sessions s ON s.id = i.session_id JOIN subjects p ON p.id = s.subject_id
      WHERE i.id = ? AND i.deleted_at IS NULL AND p.deleted_at IS NULL`).bind(id).first();
   if (!image) throw new HttpError(404, "Image not found");
-  const landmarkSets = (await db.prepare("SELECT id, parent_id, source, model_version, mapping_version, confidence_method, landmarks_json, reason, created_by, created_at FROM landmark_sets WHERE image_id = ? ORDER BY created_at DESC").bind(id).all()).results;
+  const landmarkSets = (await db.prepare("SELECT id, parent_id, source, model_version, mapping_version, confidence_method, landmarks_json, mesh_json, reason, created_by, created_at FROM landmark_sets WHERE image_id = ? ORDER BY created_at DESC").bind(id).all()).results;
   const measurementSet = await db.prepare("SELECT id, landmark_set_id, protocol_version, calibration_json, results_json, created_by, created_at FROM measurement_sets WHERE image_id = ? ORDER BY created_at DESC LIMIT 1").bind(id).first();
   return Response.json({ image, landmarkSets, measurementSet });
 });
