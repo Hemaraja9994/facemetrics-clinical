@@ -18,7 +18,7 @@ export const TEAM: readonly { name: string; role?: string; affiliation?: string;
     tone: "icon-coral",
   },
   {
-    name: "Dr Vishwas Vijaydev",
+    name: "Dr Vishwas K Vijayadev",
     role: "Co-Principal Investigator",
     affiliation: "Adjunct Faculty, Department of Otorhinolaryngology, Yenepoya Medical College, Yenepoya (Deemed to be University); Senior Consultant, Facial Plastic & Reconstructive Surgery, Trustwell Hospital, Bangalore",
     initials: "VV",
