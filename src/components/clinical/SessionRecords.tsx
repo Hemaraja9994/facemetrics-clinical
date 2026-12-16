@@ -165,7 +165,7 @@ function Notes({ sessionId, notes, onSaved, myEmail, isAdmin }: { sessionId: str
     try { await api(`/api/clinical?id=${id}`, { method: "DELETE" }); onSaved(); } catch (e) { setErr((e as Error).message); }
   }
   return (
-    <RecordCard id="notes" title="Clinical notes and records" icon={<NotebookPen className="size-5" />} actions={<span className="value-pill">{notes.length} notes</span>}>
+    <RecordCard id="notes" title="Clinical notes and records" icon={<NotebookPen className="size-5" />} actions={<span className="value-pill">{notes.length} {notes.length === 1 ? "note" : "notes"}</span>}>
       <div className="flex justify-end"><DictationLanguagePicker /></div>
       <RecordUpload sessionId={sessionId} onText={(t, src) => { setText((cur) => [cur, t].filter(Boolean).join("\n\n")); setSource(src); }} />
       <div>

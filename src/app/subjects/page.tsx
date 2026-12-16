@@ -49,7 +49,7 @@ export default function Subjects() {
         <label className="block"><span className="label">to</span><input type="date" className="input" value={to} onChange={(e) => setTo(e.target.value)} /></label>
         {filtering ? <button type="button" className="btn-secondary h-[42px]" onClick={() => { setQ(""); setModuleId(""); setFrom(""); setTo(""); }}>Clear</button> : <span className="hidden lg:block" />}
       </div>
-      {rows && <p className="text-xs text-muted" aria-live="polite">{filtered.length} of {rows.length} subjects</p>}
+      {rows && <p className="text-xs text-muted" aria-live="polite">{filtered.length} of {rows.length} {rows.length === 1 ? "subject" : "subjects"}</p>}
       {err && <p className="text-sm text-red-700">{err}</p>}
       <div className="card md:hidden">
         {!rows ? <p className="text-sm text-muted">Loading…</p> : filtered.length === 0 ? <p className="text-sm text-muted">No subjects.</p> : filtered.map((r) => (

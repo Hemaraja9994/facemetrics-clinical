@@ -67,7 +67,7 @@ export default function TrackingPage() {
                 <label className="block min-w-[240px]">
                   <span className="label">Measurement</span>
                   <select className="input" value={chosen ? `${chosen.id}|${chosen.unit}` : ""} onChange={(e) => setPick(e.target.value)}>
-                    {trended.map((s) => <option key={`${s.id}|${s.unit}`} value={`${s.id}|${s.unit}`}>{s.name} ({s.points.length} sessions)</option>)}
+                    {trended.map((s) => <option key={`${s.id}|${s.unit}`} value={`${s.id}|${s.unit}`}>{s.name} ({s.points.length} {s.points.length === 1 ? "session" : "sessions"})</option>)}
                   </select>
                 </label>
               )}
