@@ -12,6 +12,7 @@ import { FileText } from "lucide-react";
 import { ModuleIcon, ViewGlyph } from "@/components/graphics";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import SessionRecords from "@/components/clinical/SessionRecords";
+import SessionProms from "@/components/clinical/SessionProms";
 
 interface Img { id: string; view: ViewId; captured_at: string; quality_passed: number; override_reason: string | null; source: string | null }
 interface Finding { key: string; value: string | null; entered_by: string; created_at: string }
@@ -52,6 +53,7 @@ export default function SessionPage() {
       <nav aria-label="On this page" className="chip-row">
         <a className="chip" href="#views">Views</a>
         <a className="chip" href="#findings">Findings</a>
+        <a className="chip" href="#questionnaires">Questionnaires</a>
         <a className="chip" href="#investigations">Investigations</a>
         <a className="chip" href="#assessment">Assessment</a>
         <a className="chip" href="#recommendations">Recommendations</a>
@@ -98,6 +100,8 @@ export default function SessionPage() {
         </div>
         {mod.cautions.length > 0 && <ul className="mt-4 list-disc pl-5 text-xs text-muted">{mod.cautions.map((c) => <li key={c}>{c}</li>)}</ul>}
       </section>
+
+      <SessionProms sessionId={id} module={mod.id} />
 
       <SessionRecords sessionId={id} module={mod.id} />
     </div>

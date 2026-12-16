@@ -10,6 +10,7 @@ import { useAppSettings } from "@/lib/client/settings";
 import { CASE_HISTORY_FIELDS, describeFields, MONITORING_SCALES } from "@/lib/clinical";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { MODULE_BY_ID } from "@/lib/modules/registry";
+import { PROM_LIST, promBand } from "@/lib/proms";
 import { DEFAULT_SETTINGS } from "@/lib/settings";
 import type { ModuleId } from "@/lib/types";
 import TrendChart from "@/components/TrendChart";
@@ -19,7 +20,7 @@ import type { Rec } from "@/components/clinical/SessionRecords";
 
 interface Point { session_id: string; timepoint: string; date: string; view: string; value: number; unit: string }
 interface Series { id: string; name: string; unit: string; points: Point[] }
-interface Tracking { measurements: Series[]; monitoring: Rec<Record<string, unknown>>[] }
+interface Tracking { measurements: Series[]; monitoring: Rec<Record<string, unknown>>[]; proms?: Record<string, { session_id: string; timepoint: string; date: string; score: number }[]> }
 interface SubjectData { subject: { id: string; age_years: number | null; sex: string | null }; sessions: { id: string; module: string; timepoint: string; created_at: string }[] }
 interface Clinical { case_history: Rec<Record<string, unknown>> | null }
 
@@ -95,6 +96,28 @@ export default function TrackingReportPage() {
             </>
           )}
         </ReportSection>
+
+        {PROM_LIST.some((p) => t.proms?.[p.id]?.length) && (
+          <ReportSection title="Patient questionnaires">
+            <div className="overflow-x-auto">
+              <table className="report-table">
+                <thead><tr><th>Questionnaire</th><th>Timepoint</th><th>Date</th><th className="num">Score (0–100)</th><th>Interpretation</th></tr></thead>
+                <tbody>
+                  {PROM_LIST.flatMap((p) => (t.proms?.[p.id] ?? []).map((x) => (
+                    <tr key={`${p.id}-${x.session_id}`}><td>{p.short}</td><td>{x.timepoint}</td><td>{formatDate(x.date)}</td><td className="num">{x.score}</td><td>{promBand(p.id, x.score).label}</td></tr>
+                  )))}
+                </tbody>
+              </table>
+            </div>
+            <div className="mt-3 grid gap-4 sm:grid-cols-2 print:grid-cols-2">
+              {PROM_LIST.filter((p) => (t.proms?.[p.id]?.length ?? 0) >= 2).map((p) => (
+                <TrendChart key={p.id} title={`${p.short} (${p.higherIsBetter ? "higher is better" : "lower is better"})`} min={0} max={100} height={150}
+                  points={t.proms![p.id].map((x) => ({ label: x.timepoint, detail: formatDate(x.date), value: x.score }))} format={(v) => String(Math.round(v))} />
+              ))}
+            </div>
+            <p className="mt-2 text-[11px] text-muted">NOSE: higher means worse nasal blockage (Stewart et al. 2004). ROE: higher means more satisfied (Alsarraf et al. 2001).</p>
+          </ReportSection>
+        )}
 
         <ReportSection title="Measurements across sessions">
           {series.length === 0 ? <p className="text-sm text-muted">Measurements appear here once at least two sessions have measured photographs.</p> : (

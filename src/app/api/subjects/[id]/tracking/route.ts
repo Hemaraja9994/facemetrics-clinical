@@ -38,7 +38,25 @@ export const GET = handle(async (req: Request, { params }: Ctx) => {
   const { results: mon } = await db.prepare(
     "SELECT id, data_json, created_by, created_at FROM clinical_records WHERE subject_id = ? AND kind = 'monitoring' AND deleted_at IS NULL ORDER BY created_at")
     .bind(id).all<{ id: string; data_json: string; created_by: string; created_at: string }>();
+  const { results: pr } = await db.prepare(
+    `SELECT p.instrument, p.score, p.session_id, p.created_at, s.timepoint, s.days_from_surgery,
+       COALESCE((SELECT MIN(captured_at) FROM images i WHERE i.session_id = s.id AND i.deleted_at IS NULL), s.created_at) AS session_date
+     FROM prom_responses p JOIN sessions s ON s.id = p.session_id
+     WHERE p.subject_id = ? AND p.deleted_at IS NULL ORDER BY p.created_at, p.id`).bind(id)
+    .all<{ instrument: string; score: number; session_id: string; created_at: string; timepoint: string; days_from_surgery: number | null; session_date: string }>();
+  // One score per questionnaire per session: the latest entry wins.
+  const proms: Record<string, { session_id: string; timepoint: string; days_from_surgery: number | null; date: string; session_date: string; score: number }[]> = {};
+  for (const r of pr) {
+    const list = (proms[r.instrument] ??= []);
+    const p = { session_id: r.session_id, timepoint: r.timepoint, days_from_surgery: r.days_from_surgery, date: r.created_at, session_date: r.session_date, score: r.score };
+    const same = list.findIndex((x) => x.session_id === r.session_id);
+    if (same >= 0) list.splice(same, 1);
+    list.push(p);
+  }
+  // Show each questionnaire in the order the sessions happened, not the order the answers were typed in.
+  for (const list of Object.values(proms)) list.sort((a, b) => a.session_date.localeCompare(b.session_date));
   return Response.json({
+    proms,
     measurements: [...series.values()].sort((a, b) => b.points.length - a.points.length || a.name.localeCompare(b.name)),
     monitoring: mon.map((m) => ({ id: m.id, data: JSON.parse(m.data_json), created_by: m.created_by, created_at: m.created_at })),
   });

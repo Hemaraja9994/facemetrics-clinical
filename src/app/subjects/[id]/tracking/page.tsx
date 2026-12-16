@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, FileDown, LineChart } from "lucide-react";
 import { api } from "@/lib/client/api";
 import { MONITORING_SCALES } from "@/lib/clinical";
+import { PROM_LIST, promBand } from "@/lib/proms";
 import { formatDate } from "@/lib/dates";
 import { VIEW_LABELS } from "@/lib/modules/registry";
 import type { ViewId } from "@/lib/types";
@@ -17,7 +18,8 @@ import type { Rec } from "@/components/clinical/SessionRecords";
 
 interface Point { session_id: string; timepoint: string; days_from_surgery: number | null; date: string; module: string; view: string; value: number; unit: string }
 interface Series { id: string; name: string; unit: string; points: Point[] }
-interface Data { measurements: Series[]; monitoring: Rec<Record<string, unknown>>[] }
+interface PromPoint { session_id: string; timepoint: string; date: string; score: number }
+interface Data { measurements: Series[]; monitoring: Rec<Record<string, unknown>>[]; proms?: Record<string, PromPoint[]> }
 
 const UNIT: Record<string, string> = { deg: "°", mm: "mm", ratio: "", "%": "%", px: "px" };
 
@@ -59,6 +61,25 @@ export default function TrackingPage() {
               </div>
             )}
           </section>
+
+          {PROM_LIST.some((p) => d.proms?.[p.id]?.length) && (
+            <section className="card space-y-3" aria-labelledby="proms-title">
+              <h2 id="proms-title" className="h2">Patient questionnaires</h2>
+              <div className="grid gap-5 md:grid-cols-2">
+                {PROM_LIST.filter((p) => d.proms?.[p.id]?.length).map((p) => {
+                  const pts = d.proms![p.id];
+                  const last = pts[pts.length - 1];
+                  return (
+                    <div key={p.id}>
+                      <TrendChart title={`${p.short} (0–100, ${p.higherIsBetter ? "higher is better" : "lower is better"})`} min={0} max={100}
+                        points={pts.map((x) => ({ label: x.timepoint, detail: formatDate(x.date), value: x.score }))} format={(v) => String(Math.round(v))} />
+                      <p className="mt-1 text-xs text-muted">Latest {last.score} ({promBand(p.id, last.score).label}) at {last.timepoint}{pts.length > 1 ? `; first ${pts[0].score} at ${pts[0].timepoint}` : ""}.</p>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
 
           <section className="card space-y-3" aria-labelledby="meas-title">
             <div className="flex flex-wrap items-end justify-between gap-3">
