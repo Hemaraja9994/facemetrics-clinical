@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   description: "Standardized facial photodocumentation and anthropometric analysis for clinician interpretation.",
   applicationName: "FaceMetrics Clinical",
   appleWebApp: { capable: true, title: "FaceMetrics", statusBarStyle: "default" },
-  icons: { icon: "/icons/icon-192.png", apple: "/icons/icon-192.png" },
+  icons: { icon: [{ url: "/icons/icon.svg", type: "image/svg+xml" }, { url: "/icons/icon-192.png", sizes: "192x192" }], apple: "/icons/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = { themeColor: "#5b30d9", width: "device-width", initialScale: 1 };

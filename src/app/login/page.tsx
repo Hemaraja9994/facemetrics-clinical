@@ -5,6 +5,7 @@ import { Ruler, ShieldCheck, Smartphone } from "lucide-react";
 import { FaceMeshArt, FaceMetricsMark } from "@/components/graphics";
 import { api } from "@/lib/client/api";
 import { WaveDivider } from "@/components/ui";
+import InstallButton from "@/components/InstallButton";
 import { TEAM_LINE } from "@/lib/team";
 
 /** Sign-in page, with a one-time "first-time setup" form for the first admin password. */
@@ -100,6 +101,7 @@ export default function Login() {
               : <button className="font-semibold text-brand underline" onClick={() => { setMode("login"); setErr(""); }}>Back to sign in</button>}
           </p>
           <p className="text-center text-xs text-muted">Forgot your password? Ask your FaceMetrics administrator to reset it.</p>
+          <div className="text-center text-xs text-muted"><InstallButton variant="link" /></div>
         </div>
         </div>
       </div>

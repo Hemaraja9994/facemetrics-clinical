@@ -1218,3 +1218,64 @@ section[id] { scroll-margin-top: 84px; }
 .attn-row:hover { background: #faf8ff; }
 .attn-tag { flex-shrink: 0; border-radius: 999px; background: #f3efff; color: #3b1d9e; font-size: 11px; font-weight: 600; padding: 2px 8px; }
 .attn-tag.is-urgent { background: #fff1e6; color: #9a3412; }
+
+/* "Install app" button in the title bar and its how-to dialog */
+.install-action {
+  display: inline-flex;
+  height: 38px;
+  min-width: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 999px;
+  border: 2px solid #fb923c;
+  background: #fff7ed;
+  color: #9a3412;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background-color 0.15s;
+}
+.install-action:hover { background: #ffedd5; }
+@media (min-width: 1024px) { .install-action { padding: 0 14px; } }
+
+.install-dialog {
+  width: min(30rem, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  overflow-y: auto;
+  border: 1px solid #ebe7f4;
+  border-radius: 24px;
+  background: #fff;
+  padding: 20px;
+  color: inherit;
+  box-shadow: 0 24px 60px rgba(43, 33, 112, 0.25);
+}
+.install-dialog::backdrop { background: rgba(26, 16, 64, 0.45); }
+.install-steps {
+  margin-top: 16px;
+  display: grid;
+  gap: 10px;
+  counter-reset: step;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.install-steps li {
+  position: relative;
+  padding-left: 36px;
+  counter-increment: step;
+}
+.install-steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -1px;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 999px;
+  background: #5b30d9;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}

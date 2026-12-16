@@ -1,8 +1,8 @@
 /* FaceMetrics Clinical service worker.
- * Caches the app shell, the MediaPipe runtime and model for offline start-up.
+ * Caches the static app files, the MediaPipe runtime and model, and an offline notice.
  * NEVER caches /api/* (patient data and photographs stay server-side only). */
-const VERSION = "fm-sw-1";
-const PRECACHE = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png",
+const VERSION = "fm-sw-2";
+const PRECACHE = ["/offline.html", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png",
   "/models/face_landmarker.task", "/mediapipe/wasm/vision_wasm_internal.js", "/mediapipe/wasm/vision_wasm_internal.wasm"];
 
 self.addEventListener("install", (e) => {
@@ -21,7 +21,7 @@ self.addEventListener("fetch", (e) => {
       return res;
     })));
   } else if (e.request.mode === "navigate") {
-    // network-first for pages, fall back to cached shell when offline
-    e.respondWith(fetch(e.request).catch(() => caches.match("/")));
+    // pages always come from the network; when offline, show a plain notice (no page or patient data is cached)
+    e.respondWith(fetch(e.request).catch(() => caches.match("/offline.html")));
   }
 });
