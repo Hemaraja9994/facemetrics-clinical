@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore } from "react";
-import { BookOpen, ChevronRight, CircleUser, House, IdCard, Info, PanelLeftClose, PanelLeftOpen, Plus, UserPlus, Users } from "lucide-react";
+import { BookOpen, ChevronRight, CircleUser, ClipboardCheck, House, IdCard, Info, PanelLeftClose, PanelLeftOpen, Plus, UserPlus, Users } from "lucide-react";
 import { api } from "@/lib/client/api";
 import { initials } from "@/components/ui";
 import { FaceMetricsMark } from "@/components/graphics";
@@ -20,6 +20,7 @@ const DASHBOARD: NavItem = { href: "/", label: "Dashboard", short: "Home", icon:
 const SUBJECTS: NavItem = { href: "/subjects", label: "Subjects", short: "Subjects", icon: IdCard, match: (p) => (p.startsWith("/subjects") && p !== "/subjects/new") || p.startsWith("/sessions") || p.startsWith("/images") };
 const REGISTER: NavItem = { href: "/subjects/new", label: "Register subject", short: "Register", icon: UserPlus, match: (p) => p === "/subjects/new" };
 const REFERENCE: NavItem = { href: "/reference", label: "Reference & protocol", short: "Reference", icon: BookOpen, match: (p) => p.startsWith("/reference") };
+const RELIABILITY: NavItem = { href: "/reliability", label: "Reliability studies", short: "Reliability", icon: ClipboardCheck, match: (p) => p.startsWith("/reliability") };
 const ABOUT: NavItem = { href: "/about", label: "About", short: "About", icon: Info, match: (p) => p.startsWith("/about") };
 const TEAM: NavItem = { href: "/users", label: "Team", short: "Team", icon: Users, match: (p) => p.startsWith("/users") };
 const ACCOUNT: NavItem = { href: "/account", label: "Account", short: "Account", icon: CircleUser, match: (p) => p.startsWith("/account") };
@@ -27,6 +28,7 @@ const ACCOUNT: NavItem = { href: "/account", label: "Account", short: "Account",
 /** Side menu groups (tablet rail and desktop sidebar). */
 const GROUPS: { title: string; items: NavItem[] }[] = [
   { title: "Workspace", items: [DASHBOARD, SUBJECTS, REGISTER] },
+  { title: "Research", items: [RELIABILITY] },
   { title: "Knowledge", items: [REFERENCE, ABOUT] },
   { title: "Admin", items: [TEAM, ACCOUNT] },
 ];
@@ -52,6 +54,7 @@ function crumbsFor(path: string): Crumb[] {
         : [{ label: "Subjects", href: "/subjects" }, { label: "Session" }];
     case "images": return [{ label: "Subjects", href: "/subjects" }, { label: "Photo analysis" }];
     case "reference": return [{ label: "Reference & protocol" }];
+    case "reliability": return seg.length === 1 ? [{ label: "Reliability" }] : [{ label: "Reliability", href: "/reliability" }, { label: "Study" }];
     case "about": return [{ label: "About" }];
     case "users": return [{ label: "Team" }];
     case "account": return [{ label: "Account" }];

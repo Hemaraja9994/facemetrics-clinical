@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { BookOpen, CalendarDays, Image as ImageIcon, Layers, UserPlus, Users } from "lucide-react";
+import { BookOpen, CalendarDays, ClipboardCheck, Image as ImageIcon, Layers, UserPlus, Users } from "lucide-react";
 import { api } from "@/lib/client/api";
 import { MODULES, MODULE_BY_ID } from "@/lib/modules/registry";
 import { ModuleIcon } from "@/components/graphics";
@@ -41,9 +41,10 @@ export default function Dashboard() {
         <StatTile tone="orange" icon={CalendarDays} label="Latest" value={latest} />
       </div>
 
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <ActionLink href="/subjects/new" title="Register subject" tone="indigo" icon={UserPlus} />
         <ActionLink href="/subjects" title="All subjects" tone="blue" icon={Users} />
+        <ActionLink href="/reliability" title="Reliability studies" tone="indigo" icon={ClipboardCheck} />
         <ActionLink href="/reference" title="Reference & protocol" tone="coral" icon={BookOpen} />
       </div>
 
