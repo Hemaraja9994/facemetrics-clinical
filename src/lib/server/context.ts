@@ -6,7 +6,7 @@ export function env(): CloudflareEnv {
 }
 
 export type Role = "admin" | "surgeon" | "staff";
-export interface User { email: string; displayName: string | null; role: Role; mustChangePassword?: boolean }
+export interface User { email: string; displayName: string | null; username: string | null; role: Role; mustChangePassword?: boolean }
 
 export class HttpError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -35,12 +35,12 @@ export async function requireUser(req: Request, roles?: Role[], opts?: { allowPa
   }
   if (!email && e.ALLOW_DEV_AUTH === "true") email = e.DEV_USER_EMAIL;
   if (!email) throw new HttpError(401, "Not signed in");
-  const row = await e.DB.prepare("SELECT email, display_name, role, must_change_password FROM users WHERE email = ? AND active = 1")
-    .bind(email.toLowerCase()).first<{ email: string; display_name: string | null; role: Role; must_change_password: number }>();
+  const row = await e.DB.prepare("SELECT email, display_name, username, role, must_change_password FROM users WHERE email = ? AND active = 1")
+    .bind(email.toLowerCase()).first<{ email: string; display_name: string | null; username: string | null; role: Role; must_change_password: number }>();
   if (!row) throw new HttpError(403, "Account not authorised for FaceMetrics");
   if (row.must_change_password && !opts?.allowPasswordChange) throw new HttpError(403, "Please change your temporary password first (Account page)");
   if (roles && !roles.includes(row.role)) throw new HttpError(403, "Insufficient role");
-  return { email: row.email, displayName: row.display_name, role: row.role, mustChangePassword: !!row.must_change_password };
+  return { email: row.email, displayName: row.display_name, username: row.username, role: row.role, mustChangePassword: !!row.must_change_password };
 }
 
 export async function audit(actor: string, action: string, entityType: string, entityId: string, detail?: unknown) {
