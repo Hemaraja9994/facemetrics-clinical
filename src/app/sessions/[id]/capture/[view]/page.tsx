@@ -24,7 +24,10 @@ export default function CapturePage() {
     try {
       const imageId = await savePhoto(id, view, r);
       router.push(`/images/${imageId}`);
-    } catch (e) { setErr((e as Error).message); }
+    } catch (e) {
+      setErr((e as Error).message);
+      throw e; // the capture panel also shows it beside its button, where it can be seen on a phone
+    }
   }, [id, view, router]);
 
   return (
