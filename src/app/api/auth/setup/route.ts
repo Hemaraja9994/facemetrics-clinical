@@ -6,6 +6,10 @@ import { hashPassword, passwordProblem, safeEqual, startSession } from "@/lib/se
  * using the one-time SETUP_CODE secret (set with `wrangler secret put SETUP_CODE`).
  * Once every account has a password this endpoint does nothing; delete the secret afterwards.
  */
+/** Whether first-time setup is switched on, so the login page shows its link only then. */
+export const GET = handle(async () =>
+  Response.json({ enabled: (env().SETUP_CODE ?? "").length >= 12 }, { headers: { "Cache-Control": "no-store" } }));
+
 export const POST = handle(async (req: Request) => {
   const b = await readJson<{ email?: string; code?: string; password?: string }>(req);
   const e = env();

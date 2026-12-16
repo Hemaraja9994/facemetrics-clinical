@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ScanFace } from "lucide-react";
 import { api } from "@/lib/client/api";
 import { WaveDivider } from "@/components/ui";
@@ -15,6 +15,11 @@ export default function Login() {
   const [confirm, setConfirm] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [setupOn, setSetupOn] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/auth/setup").then((r) => r.json()).then((d) => setSetupOn(!!d?.enabled)).catch(() => {});
+  }, []);
 
   const go = (mustChange: boolean) => {
     const next = new URLSearchParams(window.location.search).get("next");
@@ -76,7 +81,7 @@ export default function Login() {
           </form>
           <p className="text-center text-xs text-muted">
             {mode === "login"
-              ? <>First time here as administrator? <button className="font-semibold text-brand underline" onClick={() => { setMode("setup"); setErr(""); }}>First-time setup</button></>
+              ? setupOn && <>First time here as administrator? <button className="font-semibold text-brand underline" onClick={() => { setMode("setup"); setErr(""); }}>First-time setup</button></>
               : <button className="font-semibold text-brand underline" onClick={() => { setMode("login"); setErr(""); }}>Back to sign in</button>}
           </p>
           <p className="text-center text-xs text-muted">Forgot your password? Ask your FaceMetrics administrator to reset it.</p>
