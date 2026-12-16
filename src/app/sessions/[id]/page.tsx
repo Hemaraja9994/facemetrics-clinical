@@ -5,11 +5,12 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, imageUrl } from "@/lib/client/api";
 import { MODULE_BY_ID, VIEW_LABELS } from "@/lib/modules/registry";
-import type { ModuleId, ViewId } from "@/lib/types";
+import type { MeasurementResult, ModuleId, ViewId } from "@/lib/types";
+import { formatValue } from "@/components/MeasurementTable";
 
 interface Img { id: string; view: ViewId; captured_at: string; quality_passed: number; override_reason: string | null }
 interface Finding { key: string; value: string | null; entered_by: string; created_at: string }
-interface Data { session: { id: string; subject_id: string; module: ModuleId; timepoint: string; days_from_surgery: number | null; procedure: string | null; indication: string | null }; images: Img[]; findings: Finding[] }
+interface Data { session: { id: string; subject_id: string; module: ModuleId; timepoint: string; days_from_surgery: number | null; procedure: string | null; indication: string | null }; images: Img[]; findings: Finding[]; measurements: Record<string, MeasurementResult[]> }
 
 export default function SessionPage() {
   const { id } = useParams<{ id: string }>();
@@ -68,6 +69,8 @@ export default function SessionPage() {
         </div>
       </section>
 
+      <BilateralSummary images={d.images} measurements={d.measurements ?? {}} />
+
       <section className="card">
         <h2 className="h2 mb-1">Surgeon-entered findings</h2>
         <p className="mb-3 text-xs text-slate-500">Each save is kept with name and time; earlier values remain in the history.</p>
@@ -93,5 +96,26 @@ function FindingField({ def, current, onSave }: { def: { key: string; label: str
       </div>
       {current && <p className="mt-1 text-xs text-slate-500">by {current.entered_by}, {current.created_at}</p>}
     </div>
+  );
+}
+
+/** Pairs right/left measurements across all views of the session (e.g. ear height from the two lateral photos). */
+function BilateralSummary({ images, measurements }: { images: Img[]; measurements: Record<string, MeasurementResult[]> }) {
+  const latest: Record<string, MeasurementResult> = {};
+  for (const im of images) for (const r of measurements[im.id] ?? []) if (r.value !== null || r.normalised) latest[r.id] = r;
+  const pairs = Object.keys(latest).filter((k) => k.endsWith("_R") && latest[k.slice(0, -2) + "_L"]).map((k) => [latest[k], latest[k.slice(0, -2) + "_L"]] as const);
+  if (!pairs.length) return null;
+  const num = (r: MeasurementResult) => (r.value !== null ? { v: r.value, basis: r.unit } : { v: r.normalised!.value, basis: `× ${r.normalised!.by}` });
+  return (
+    <section className="card overflow-x-auto">
+      <h2 className="h2 mb-1">Right / left summary</h2>
+      <p className="mb-2 text-xs text-slate-500">Latest saved values. A difference is shown only when both sides use the same unit basis; natural asymmetry exists.</p>
+      <table className="w-full text-sm"><thead className="text-left text-xs uppercase text-slate-500"><tr><th>Measurement</th><th>Right</th><th>Left</th><th>R − L</th></tr></thead>
+        <tbody>{pairs.map(([r, l]) => {
+          const a = num(r), b = num(l);
+          return (<tr key={r.id} className="border-t border-slate-100"><td className="py-1">{r.name.replace(/ R( |$)/, " ")}</td><td className="font-mono">{formatValue(r)}</td><td className="font-mono">{formatValue(l)}</td>
+            <td className="font-mono">{a.basis === b.basis ? (a.v - b.v).toFixed(3) : "different basis"}</td></tr>);
+        })}</tbody></table>
+    </section>
   );
 }

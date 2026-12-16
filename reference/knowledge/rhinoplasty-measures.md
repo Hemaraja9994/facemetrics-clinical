@@ -20,3 +20,12 @@ The Measurement Guide has no rhinoplasty section; the list of variables comes fr
 
 Not yet automated: dorsal aesthetic lines, radix/dorsal height, dorsal contour curve, columellar show, tip-defining points, columellar width.
 Code: `src/lib/modules/rhinoplasty.ts` (PROTOCOL_VERSION in `src/lib/measure/engine.ts`).
+
+## Other modules (phase 2)
+Definitions follow the Measurement Guide §1–4: `src/lib/modules/eyelid.ts`, `lip.ts`, `faceneck.ts`, `otoplasty.ts`. Notes:
+- Vertical eyelid/brow distances are measured along the face-aligned vertical (perpendicular to the intercanthal line), which removes head roll.
+- MRD uses the MediaPipe iris centre; the Guide asks for one protocol (pupil centre or corneal reflex) to be fixed – confirm clinically.
+- Brow heights are referenced to the interpupillary line (the Guide requires the reference to be stated).
+- Cervicomental angle: ∠ submental tangent point – cervicomental point – anterior neck point (profile, clinician placed).
+- Lip projection uses the E-line (Prn–Pg); do not mix reference planes across visits.
+- Ear prominence from 2D frontal photos is a projection; calibrated 3D is preferred.

@@ -1,7 +1,10 @@
 import type { ModuleId, ViewId } from "../types";
 import type { MeasurementDef } from "../measure/engine";
 import { RHINOPLASTY_MEASUREMENTS, RHINOPLASTY_PLANNED } from "./rhinoplasty";
-import { angleAt, asymmetryPct, dist } from "../measure/geometry";
+import { EYELID_MEASUREMENTS } from "./eyelid";
+import { LIP_MEASUREMENTS } from "./lip";
+import { FACENECK_MEASUREMENTS } from "./faceneck";
+import { OTOPLASTY_MEASUREMENTS } from "./otoplasty";
 
 export interface ModuleDef {
   id: ModuleId;
@@ -15,7 +18,15 @@ export interface ModuleDef {
   cautions: string[];
 }
 
-const F: ViewId[] = ["frontal"];
+
+const POSTOP_COMMON: ModuleDef["findings"] = [
+  { key: "postop_edema", label: "Edema (clinical impression)", type: "select", options: ["none", "mild", "moderate", "marked"] },
+  { key: "postop_ecchymosis", label: "Ecchymosis (clinical impression)", type: "select", options: ["none", "mild", "moderate", "marked"] },
+  { key: "postop_erythema", label: "Erythema", type: "select", options: ["none", "mild", "moderate", "marked"] },
+  { key: "postop_wound", label: "Wound: separation / crusting / drainage", type: "text" },
+  { key: "postop_scar", label: "Scar characteristics (where visible)", type: "text" },
+  { key: "postop_infection_signs", label: "Visible infection-related changes – for clinician review", type: "boolean" },
+];
 
 export const MODULES: ModuleDef[] = [
   {
@@ -27,43 +38,76 @@ export const MODULES: ModuleDef[] = [
       { key: "trauma", label: "History of nasal trauma", type: "text" },
       { key: "septal_deviation_clinical", label: "Septal deviation (clinical exam)", type: "select", options: ["none", "mild", "moderate", "severe"] },
       { key: "airway_complaint", label: "Nasal airway complaint", type: "boolean" },
-      { key: "postop_erythema", label: "Erythema (post-op)", type: "select", options: ["none", "mild", "moderate", "marked"] },
-      { key: "postop_wound", label: "Wound / crusting / separation (post-op)", type: "text" },
+      { key: "dorsal_irregularity", label: "Dorsal irregularity (post-op)", type: "select", options: ["none", "palpable only", "visible"] },
+      { key: "supratip_fullness", label: "Supratip fullness (post-op)", type: "select", options: ["none", "mild", "moderate", "marked"] },
+      ...POSTOP_COMMON,
     ],
     cautions: ["Objective observations only – no diagnosis.", "Profile angles depend on natural head position; check pose before comparing visits."],
   },
   {
-    id: "blepharoplasty_brow", name: "Blepharoplasty & brow lift", status: "preview", views: F,
-    measurements: [
-      { id: "pfw_R", name: "Palpebral fissure width R", kind: "distance", views: F, side: "R", endpoints: ["en_R", "ex_R"], formula: "En–Ex", compute: (p) => dist(p.en_R, p.ex_R), normaliser: ["en_R", "en_L", "intercanthal distance"] },
-      { id: "pfw_L", name: "Palpebral fissure width L", kind: "distance", views: F, side: "L", endpoints: ["en_L", "ex_L"], formula: "En–Ex", compute: (p) => dist(p.en_L, p.ex_L), normaliser: ["en_R", "en_L", "intercanthal distance"] },
-      { id: "pfh_R", name: "Palpebral fissure height R", kind: "distance", views: F, side: "R", endpoints: ["ulm_R", "llm_R"], formula: "ULM–LLM at pupil axis", compute: (p) => dist(p.ulm_R, p.llm_R), normaliser: ["en_R", "en_L", "intercanthal distance"] },
-      { id: "pfh_L", name: "Palpebral fissure height L", kind: "distance", views: F, side: "L", endpoints: ["ulm_L", "llm_L"], formula: "ULM–LLM at pupil axis", compute: (p) => dist(p.ulm_L, p.llm_L), normaliser: ["en_R", "en_L", "intercanthal distance"] },
-      { id: "mrd1_R", name: "MRD1 R (iris-centre surrogate)", kind: "distance", views: F, side: "R", endpoints: ["pupil_R", "ulm_R"], formula: "pupil centre → ULM", compute: (p) => dist(p.pupil_R, p.ulm_R), normaliser: ["en_R", "en_L", "intercanthal distance"], staticFlags: ["corneal_reflex_protocol_required"] },
-      { id: "mrd1_L", name: "MRD1 L (iris-centre surrogate)", kind: "distance", views: F, side: "L", endpoints: ["pupil_L", "ulm_L"], formula: "pupil centre → ULM", compute: (p) => dist(p.pupil_L, p.ulm_L), normaliser: ["en_R", "en_L", "intercanthal distance"], staticFlags: ["corneal_reflex_protocol_required"] },
-      { id: "brow_asym", name: "Central brow height asymmetry", kind: "index", unit: "%", views: F, side: "bilateral", endpoints: ["brc_R", "brc_L", "pupil_R", "pupil_L"], formula: "|h R − h L| / mean × 100 (brow–pupil)", compute: (p) => asymmetryPct(dist(p.brc_R, p.pupil_R), dist(p.brc_L, p.pupil_L)) },
-      { id: "canthal_tilt_R", name: "Canthal tilt R", kind: "angle", views: F, side: "R", endpoints: ["en_R", "ex_R", "en_L"], formula: "∠ between En–Ex and intercanthal line", compute: (p) => 180 - angleAt(p.ex_R, p.en_R, p.en_L) },
-    ],
-    planned: ["Upper lid crease height", "Scleral show", "Brow contour curves", "Levator excursion (controlled capture)"],
+    id: "blepharoplasty_brow", name: "Blepharoplasty & brow lift", status: "active", views: ["frontal", "right_oblique", "left_oblique", "right_lateral", "left_lateral"],
+    measurements: EYELID_MEASUREMENTS,
+    planned: ["Levator excursion (needs controlled down-/up-gaze capture with frontalis stabilised)", "Lower lid bags, tear trough, malar festoons (contour/segmentation)"],
     findings: [
-      { key: "levator_function", label: "Levator function (clinical)", type: "text" },
+      { key: "levator_function", label: "Levator function (mm, clinical)", type: "text" },
+      { key: "pupils", label: "Pupils", type: "text" },
+      { key: "ocular_motility", label: "Ocular motility", type: "text" },
+      { key: "bell_phenomenon", label: "Bell phenomenon present", type: "boolean" },
+      { key: "visual_field", label: "Visual field (where indicated)", type: "text" },
+      { key: "ocular_surface", label: "Ocular surface status", type: "text" },
       { key: "snap_back", label: "Snap-back test", type: "select", options: ["normal", "slow", "absent"] },
-      { key: "distraction", label: "Distraction test", type: "text" },
-      { key: "bell_phenomenon", label: "Bell phenomenon", type: "boolean" },
+      { key: "distraction", label: "Distraction test (mm)", type: "text" },
+      { key: "canthal_laxity", label: "Canthal tendon laxity", type: "select", options: ["none", "mild", "moderate", "severe"] },
+      { key: "globe_prominence", label: "Globe prominence", type: "text" },
       { key: "dry_eye", label: "Dry-eye symptoms", type: "boolean" },
+      { key: "postop_conjunctival_injection", label: "Conjunctival injection (post-op)", type: "boolean" },
+      { key: "postop_lid_malposition", label: "Lid malposition (post-op): retraction / ectropion / entropion", type: "text" },
+      ...POSTOP_COMMON,
     ],
-    cautions: ["True ptosis cannot be diagnosed from photography alone.", "Wording: “Photographic appearance consistent with possible upper eyelid ptosis – clinical confirmation required.”"],
+    cautions: ["True ptosis cannot be diagnosed from photography alone; levator function, pupils, motility, Bell phenomenon and visual fields need clinical examination.", "Wording to use: “Photographic appearance consistent with possible upper eyelid ptosis – clinical confirmation required.”", "MRD uses the iris-centre estimate; confirm with the corneal light-reflex protocol."],
   },
-  { id: "face_neck_lift", name: "Face & neck lift", status: "planned", views: ["frontal", "right_oblique", "left_oblique", "right_lateral", "left_lateral"], measurements: [],
-    planned: ["Lower facial height Sn–Me", "Jawline / jowl contour", "Cervicomental angle (profile)", "Longitudinal displacement after registration"],
-    findings: [{ key: "facial_nerve", label: "Facial nerve function (pre-op)", type: "text" }],
-    cautions: ["Do not calculate a “lift amount” from unregistered before/after images."] },
-  { id: "otoplasty", name: "Otoplasty", status: "planned", views: ["frontal", "right_oblique", "left_oblique", "right_lateral", "left_lateral"], measurements: [],
-    planned: ["Auricular height Sa–Lob", "Auricular width", "Helix-to-head distance at three levels", "Bilateral difference"],
-    findings: [], cautions: ["Do not hard-code a universal ear projection or angle."] },
-  { id: "lip", name: "Lip augmentation / reduction", status: "planned", views: ["frontal", "right_lateral", "left_lateral"], measurements: [],
-    planned: ["Lip width Ch–Ch", "Upper/lower vermilion heights", "Cupid's bow", "Philtral length", "Commissure asymmetry"],
-    findings: [], cautions: ["A photograph cannot infer injected volume."] },
+  {
+    id: "face_neck_lift", name: "Face & neck lift", status: "active", views: ["frontal", "right_oblique", "left_oblique", "right_lateral", "left_lateral"],
+    measurements: FACENECK_MEASUREMENTS,
+    planned: ["Jowl and prejowl contour curves (segmentation + clinician review)", "Platysmal bands, rhytid and photodamage grading (validated rubric required)"],
+    findings: [
+      { key: "facial_nerve", label: "Facial nerve function (document pre-op)", type: "text" },
+      { key: "skin_laxity", label: "Skin laxity", type: "select", options: ["mild", "moderate", "severe"] },
+      { key: "platysmal_bands", label: "Platysmal bands", type: "select", options: ["none", "at rest", "on animation"] },
+      { key: "hairline", label: "Hairline position / displacement", type: "text" },
+      { key: "flag_rapid_swelling", label: "FLAG: rapidly increasing swelling (possible haematoma) – review now", type: "boolean" },
+      { key: "flag_asymmetry", label: "FLAG: significant new asymmetry", type: "boolean" },
+      { key: "flag_skin_discoloration", label: "FLAG: skin discoloration / necrosis-like change", type: "boolean" },
+      { key: "flag_facial_weakness", label: "FLAG: new facial weakness", type: "boolean" },
+      { key: "pixie_ear", label: "Pixie-ear / tragal distortion", type: "boolean" },
+      ...POSTOP_COMMON,
+    ],
+    cautions: ["Do not calculate a “lift amount” from unregistered before/after images: rotation, lighting, expression, weight and distance can mimic change.", "Flags are prompts for clinician review, not automated alerts or diagnoses."],
+  },
+  {
+    id: "otoplasty", name: "Otoplasty", status: "active", views: ["frontal", "right_oblique", "left_oblique", "right_lateral", "left_lateral"],
+    measurements: OTOPLASTY_MEASUREMENTS,
+    planned: ["Antihelix shape descriptors (clinician-annotated contour)", "Prominence from calibrated 3D capture"],
+    findings: [
+      { key: "antihelix_fold", label: "Antihelical fold", type: "select", options: ["well formed", "effaced", "absent"] },
+      { key: "conchal_excess", label: "Conchal excess", type: "boolean" },
+      { key: "surgeon_target", label: "Surgeon-selected target (recorded separately from baseline)", type: "text" },
+      ...POSTOP_COMMON,
+    ],
+    cautions: ["Remove hair from the ears; capture both ears fully.", "Do not hard-code a universal ear projection, angle or target.", "Natural asymmetry exists; report each feature separately."],
+  },
+  {
+    id: "lip", name: "Lip augmentation / reduction", status: "active", views: ["frontal", "frontal_smile", "right_lateral", "left_lateral", "right_oblique", "left_oblique"],
+    measurements: LIP_MEASUREMENTS,
+    planned: ["Paramedian vermilion heights", "Vermilion border contour curve"],
+    findings: [
+      { key: "product_volume", label: "Product and volume injected (from procedure record)", type: "text" },
+      { key: "lumps_nodules", label: "Lumps / nodules", type: "boolean" },
+      { key: "vascular_signs", label: "Blanching / livedo / vascular compromise signs – review now", type: "boolean" },
+      ...POSTOP_COMMON,
+    ],
+    cautions: ["Standardise lip posture, dental support and expression across visits; rest and smile are separate tasks.", "A photograph cannot infer injected volume, tissue thickness or implant size.", "Keep baseline, early post-op and settled follow-up as separate timepoints."],
+  },
 ];
 
 export const MODULE_BY_ID = Object.fromEntries(MODULES.map((m) => [m.id, m])) as Record<ModuleId, ModuleDef>;

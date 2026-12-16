@@ -88,3 +88,19 @@ export function applySimilarity(t: Similarity, p: Point): Point {
   const c = Math.cos(t.theta), s = Math.sin(t.theta);
   return { x: t.s * (c * p.x - s * p.y) + t.tx, y: t.s * (s * p.x + c * p.y) + t.ty };
 }
+
+/**
+ * Face-aligned axes from the endocanthions: `h` points toward the PATIENT's left,
+ * `v` points down the face. Using these instead of image axes removes head roll.
+ */
+export function faceAxes(enR: Point, enL: Point): { h: Point; v: Point } {
+  const dx = enL.x - enR.x, dy = enL.y - enR.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const h = { x: dx / len, y: dy / len };
+  let v = { x: -h.y, y: h.x };
+  if (v.y < 0) v = { x: -v.x, y: -v.y };
+  return { h, v };
+}
+
+/** Component of (b − a) along unit axis u. */
+export const along = (a: Point, b: Point, u: Point) => (b.x - a.x) * u.x + (b.y - a.y) * u.y;

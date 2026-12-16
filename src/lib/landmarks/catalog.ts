@@ -18,7 +18,7 @@ import type { PatientSide, ViewId } from "../types";
  * Side convention: PATIENT side. MediaPipe index 33 (image-left in an
  * un-mirrored frontal photo) is the patient's RIGHT exocanthion.
  */
-export const MAPPING_VERSION = "fm-map-1.0.0";
+export const MAPPING_VERSION = "fm-map-1.1.0";
 
 export interface LandmarkDef {
   id: string;
@@ -94,6 +94,37 @@ export const LANDMARKS: LandmarkDef[] = [
   { id: "nos_L_med", name: "Nostril medial point (left)", abbreviation: "Nos-m", side: "L", definition: "Most medial point of the nostril aperture (basal view).", views: ["basal"], source: "brief" },
   { id: "nos_L_ap", name: "Nostril apex (left)", abbreviation: "Nos-a", side: "L", definition: "Apex (anterior end) of the nostril long axis.", views: ["basal"], source: "brief" },
   { id: "nos_L_base", name: "Nostril base (left)", abbreviation: "Nos-b", side: "L", definition: "Posterior end of the nostril long axis.", views: ["basal"], source: "brief" },
+  // ---- Phase 2: eyelid ----
+  { id: "il_R", name: "Inferior limbus (right)", abbreviation: "IL", side: "R", definition: "Lowest point of the corneal limbus (iris edge) in primary gaze.", views: FO, mesh: 472, meshQuality: "approximate", source: "standard" },
+  { id: "il_L", name: "Inferior limbus (left)", abbreviation: "IL", side: "L", definition: "Lowest point of the corneal limbus (iris edge) in primary gaze.", views: FO, mesh: 477, meshQuality: "approximate", source: "standard" },
+  { id: "crease_R", name: "Upper lid crease (right)", abbreviation: "LC", side: "R", definition: "Upper eyelid skin crease at the pupil axis (clinician placed).", views: FO, source: "brief" },
+  { id: "crease_L", name: "Upper lid crease (left)", abbreviation: "LC", side: "L", definition: "Upper eyelid skin crease at the pupil axis (clinician placed).", views: FO, source: "brief" },
+  // ---- Phase 2: jaw / neck ----
+  { id: "go_R", name: "Gonion region (right)", abbreviation: "Go*", side: "R", definition: "Soft-tissue mandibular angle region (mesh surrogate; contour-defined).", views: FO, mesh: 172, meshQuality: "approximate", source: "guide" },
+  { id: "go_L", name: "Gonion region (left)", abbreviation: "Go*", side: "L", definition: "Soft-tissue mandibular angle region (mesh surrogate; contour-defined).", views: FO, mesh: 397, meshQuality: "approximate", source: "guide" },
+  { id: "jaw1_R", name: "Jawline contour 1 (right)", abbreviation: "J1", side: "R", definition: "Mandibular border contour sample.", views: FO, mesh: 136, meshQuality: "approximate", source: "guide" },
+  { id: "jaw2_R", name: "Jawline contour 2 (right)", abbreviation: "J2", side: "R", definition: "Mandibular border contour sample (pre-jowl).", views: FO, mesh: 150, meshQuality: "approximate", source: "guide" },
+  { id: "jaw3_R", name: "Jawline contour 3 (right)", abbreviation: "J3", side: "R", definition: "Mandibular border contour sample (prejowl sulcus region).", views: FO, mesh: 176, meshQuality: "approximate", source: "guide" },
+  { id: "jaw1_L", name: "Jawline contour 1 (left)", abbreviation: "J1", side: "L", definition: "Mandibular border contour sample.", views: FO, mesh: 365, meshQuality: "approximate", source: "guide" },
+  { id: "jaw2_L", name: "Jawline contour 2 (left)", abbreviation: "J2", side: "L", definition: "Mandibular border contour sample (pre-jowl).", views: FO, mesh: 379, meshQuality: "approximate", source: "guide" },
+  { id: "jaw3_L", name: "Jawline contour 3 (left)", abbreviation: "J3", side: "L", definition: "Mandibular border contour sample (prejowl sulcus region).", views: FO, mesh: 400, meshQuality: "approximate", source: "guide" },
+  { id: "smt", name: "Submental tangent point", abbreviation: "Smt", side: "midline", definition: "Point on the submental skin line between menton and the cervicomental point (profile).", views: LAT, source: "guide" },
+  { id: "nk", name: "Anterior neck point", abbreviation: "Nk", side: "midline", definition: "Point on the anterior neck tangent below the cervicomental point (profile).", views: LAT, source: "guide" },
+  // ---- Phase 2: ear (clinician placed) ----
+  { id: "sa_R", name: "Superaurale (right)", abbreviation: "Sa", side: "R", definition: "Highest point of the helix.", views: ["right_lateral", "right_oblique"], source: "guide" },
+  { id: "sa_L", name: "Superaurale (left)", abbreviation: "Sa", side: "L", definition: "Highest point of the helix.", views: ["left_lateral", "left_oblique"], source: "guide" },
+  { id: "lob_R", name: "Subaurale (right)", abbreviation: "Lob", side: "R", definition: "Lowest point of the soft-tissue lobule.", views: ["right_lateral", "right_oblique"], source: "guide" },
+  { id: "lob_L", name: "Subaurale (left)", abbreviation: "Lob", side: "L", definition: "Lowest point of the soft-tissue lobule.", views: ["left_lateral", "left_oblique"], source: "guide" },
+  { id: "pra_R", name: "Preaurale (right)", abbreviation: "Pra", side: "R", definition: "Most anterior point of the pinna (ear base).", views: ["right_lateral"], source: "guide" },
+  { id: "pra_L", name: "Preaurale (left)", abbreviation: "Pra", side: "L", definition: "Most anterior point of the pinna (ear base).", views: ["left_lateral"], source: "guide" },
+  { id: "pa_R", name: "Postaurale (right)", abbreviation: "Pa", side: "R", definition: "Most posterior point of the helix.", views: ["right_lateral"], source: "guide" },
+  { id: "pa_L", name: "Postaurale (left)", abbreviation: "Pa", side: "L", definition: "Most posterior point of the helix.", views: ["left_lateral"], source: "guide" },
+  { id: "t_R", name: "Tragion (right)", abbreviation: "Tr", side: "R", definition: "Notch at the superior margin of the tragus (fixed convention).", views: ["right_lateral"], source: "guide" },
+  { id: "t_L", name: "Tragion (left)", abbreviation: "Tr", side: "L", definition: "Notch at the superior margin of the tragus (fixed convention).", views: ["left_lateral"], source: "guide" },
+  ...(["R", "L"] as const).flatMap((sd) => (["up", "mid", "low"] as const).flatMap((lv) => [
+    { id: `hx_${lv}_${sd}`, name: `Helix rim, ${lv === "mid" ? "middle" : lv === "up" ? "upper" : "lower"} third (${sd === "R" ? "right" : "left"})`, abbreviation: `Hx-${lv[0]}`, side: sd, definition: "Most lateral helical rim point at this level (frontal view).", views: ["frontal"] as ViewId[], source: "guide" as const },
+    { id: `hd_${lv}_${sd}`, name: `Head surface, ${lv === "mid" ? "middle" : lv === "up" ? "upper" : "lower"} third (${sd === "R" ? "right" : "left"})`, abbreviation: `Hd-${lv[0]}`, side: sd, definition: "Adjacent head (temporal/mastoid) surface at the same level (frontal view).", views: ["frontal"] as ViewId[], source: "guide" as const },
+  ])),
 ];
 
 export const LANDMARK_BY_ID: Record<string, LandmarkDef> = Object.fromEntries(

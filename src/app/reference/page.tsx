@@ -2,6 +2,7 @@ import { LANDMARKS } from "@/lib/landmarks/catalog";
 import { MODULES } from "@/lib/modules/registry";
 import { INDIAN_REFERENCES, PENDING_SOURCES } from "@/lib/reference/india";
 import { VIEW_TARGETS } from "@/lib/quality/gates";
+import ReferenceEditor from "@/components/ReferenceEditor";
 
 export default function ReferencePage() {
   return (
@@ -48,6 +49,7 @@ export default function ReferencePage() {
         <h3 className="mt-3 text-xs font-semibold uppercase text-slate-600">Sources identified, values pending extraction</h3>
         <ul className="list-disc pl-5 text-xs">{PENDING_SOURCES.map((p) => <li key={p.doi}>{p.topic} — <a className="underline" href={`https://doi.org/${p.doi}`} target="_blank" rel="noreferrer">{p.doi}</a></li>)}</ul>
       </section>
+      <ReferenceEditor />
     </div>
   );
 }

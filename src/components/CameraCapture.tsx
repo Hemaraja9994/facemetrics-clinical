@@ -13,6 +13,7 @@ export interface CaptureResult {
   height: number;
   quality: QualityReport;
   landmarks: Landmark[];
+  mesh: [number, number][] | null;
   modelVersion: string;
   overrideReason: string | null;
   camera: Record<string, unknown>;
@@ -117,7 +118,7 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
       const track = (v.srcObject as MediaStream | null)?.getVideoTracks()[0];
       const settings = track?.getSettings() ?? {};
       await onCapture({
-        blob, width: W, height: H, quality: report, landmarks, modelVersion: MODEL_VERSION,
+        blob, width: W, height: H, quality: report, landmarks, mesh: mesh ? mesh.map((q) => [q.x * W, q.y * H] as [number, number]) : null, modelVersion: MODEL_VERSION,
         overrideReason: report.passed ? null : override.trim(),
         camera: { facingMode: settings.facingMode, width: settings.width, height: settings.height, frameRate: settings.frameRate, label: track?.label ?? null, userAgent: navigator.userAgent },
       });
