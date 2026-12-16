@@ -7,6 +7,7 @@ import { api, imageUrl } from "@/lib/client/api";
 import { MODULE_BY_ID, VIEW_LABELS } from "@/lib/modules/registry";
 import type { MeasurementResult, ModuleId, ViewId } from "@/lib/types";
 import { formatValue } from "@/components/MeasurementTable";
+import ExportSheet from "@/components/ExportSheet";
 
 interface Img { id: string; view: ViewId; captured_at: string; quality_passed: number; override_reason: string | null }
 interface Finding { key: string; value: string | null; entered_by: string; created_at: string }
@@ -16,6 +17,8 @@ export default function SessionPage() {
   const { id } = useParams<{ id: string }>();
   const [d, setD] = useState<Data | null>(null);
   const [err, setErr] = useState("");
+  const [exporting, setExporting] = useState(false);
+  useEffect(() => { if (new URLSearchParams(window.location.search).get("export") === "1") queueMicrotask(() => setExporting(true)); }, []);
   const load = () => api<Data>(`/api/sessions/${id}`).then(setD).catch((e) => setErr(e.message));
   useEffect(() => {
     let alive = true;
@@ -40,8 +43,18 @@ export default function SessionPage() {
           <h1 className="h1">{mod.name} · {d.session.timepoint}{d.session.days_from_surgery !== null ? ` (day ${d.session.days_from_surgery})` : ""}</h1>
           <p className="text-sm text-slate-600">Session <span className="font-mono">{d.session.id}</span> · Subject <Link className="underline" href={`/subjects/${d.session.subject_id}`}>{d.session.subject_id}</Link>{d.session.procedure ? ` · ${d.session.procedure}` : ""}</p>
         </div>
-        <a className="btn-secondary" href={`/api/sessions/${id}/export`}>Export JSON</a>
+        <div className="flex gap-2">
+          <Link className="btn-secondary" href={`/subjects/${d.session.subject_id}/compare`}>Compare</Link>
+          <button className="btn-secondary" onClick={() => setExporting(true)}>Export</button>
+        </div>
       </div>
+      <ViewChecklist views={mod.views} images={d.images} complete={latest["session_complete"]?.value === "yes"} onComplete={() => saveFinding("session_complete", "yes")} />
+      {exporting && <ExportSheet onClose={() => setExporting(false)} items={[
+        { label: "JSON bundle", hint: "landmarks, measurements, metadata, model and protocol versions", href: `/api/sessions/${id}/export` },
+        { label: "Measurement CSV", hint: "latest saved values for every view", run: () => exportCsv(d) },
+        { label: "Print-ready summary", hint: "black on white, for the clinical file", href: `/sessions/${id}/print` },
+        { label: "Annotated PNG", hint: "open a view, then Export on that photo", href: d.images.length ? `/images/${d.images[d.images.length - 1].id}?export=1` : undefined, run: () => setErr("Capture a view first.") },
+      ]} />}
       {mod.status !== "active" && <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">This module is in <b>{mod.status}</b> status: photographs and findings are recorded, but only some measurements are automated.</p>}
 
       <section className="card">
@@ -51,14 +64,14 @@ export default function SessionPage() {
             const imgs = d.images.filter((i) => i.view === v);
             const last = imgs[imgs.length - 1];
             return (
-              <div key={v} className="rounded-md border border-slate-200 p-2 text-sm">
+              <div key={v} className="glass p-2 text-sm">
                 <div className="mb-1 font-medium">{VIEW_LABELS[v]}</div>
                 {last ? (
                   <Link href={`/images/${last.id}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={imageUrl(last.id)} alt={VIEW_LABELS[v]} className="aspect-[4/3] w-full rounded bg-slate-100 object-cover" />
+                    <img src={imageUrl(last.id)} alt={VIEW_LABELS[v]} className="aspect-[4/3] w-full rounded-xl bg-[var(--ink-2)] object-cover" />
                   </Link>
-                ) : <div className="flex aspect-[4/3] items-center justify-center rounded bg-slate-100 text-xs text-slate-400">not captured</div>}
+                ) : <div className="flex aspect-[4/3] items-center justify-center rounded-xl bg-[var(--ink-2)] text-xs text-slate-400">not captured</div>}
                 <div className="mt-2 flex items-center justify-between">
                   <Link href={`/sessions/${id}/capture/${v}`} className="text-teal-800 underline">{last ? "Retake" : "Capture"}</Link>
                   {last && <span className={`text-xs ${last.quality_passed ? "text-emerald-700" : "text-amber-700"}`}>{last.quality_passed ? "quality passed" : "override"}</span>}
@@ -81,6 +94,33 @@ export default function SessionPage() {
       </section>
     </div>
   );
+}
+
+/** Single checklist of required views; a session cannot be marked complete while one is missing. */
+function ViewChecklist({ views, images, complete, onComplete }: { views: ViewId[]; images: Img[]; complete: boolean; onComplete: () => void }) {
+  const done = new Set(images.map((i) => i.view));
+  const missing = views.filter((v) => !done.has(v));
+  return (
+    <section className="card flex flex-wrap items-center gap-3">
+      <h2 className="h2 mr-2">Required views</h2>
+      <ul className="flex flex-wrap gap-2">{views.map((v) => <li key={v} className={`chip ${done.has(v) ? "chip-ok" : "chip-gold"}`}>{done.has(v) ? "✓" : "○"} {VIEW_LABELS[v]}</li>)}</ul>
+      <div className="ml-auto">
+        {complete ? <span className="chip chip-ok">Session complete</span>
+          : <button className="btn-primary" disabled={missing.length > 0} onClick={onComplete} title={missing.length ? `Missing: ${missing.map((v) => VIEW_LABELS[v]).join(", ")}` : undefined}>
+              {missing.length ? `${missing.length} view${missing.length > 1 ? "s" : ""} missing` : "Mark session complete"}
+            </button>}
+      </div>
+    </section>
+  );
+}
+
+function exportCsv(d: Data) {
+  const rows = [["image_id", "view", "measurement_id", "name", "side", "value", "unit", "normalised_value", "normalised_by", "calibration", "confidence", "flags", "protocol_version"]];
+  for (const im of d.images) for (const r of d.measurements?.[im.id] ?? []) rows.push([im.id, im.view, r.id, r.name, r.side, r.value?.toString() ?? "", r.unit, r.normalised?.value.toString() ?? "", r.normalised?.by ?? "", r.calibration, r.confidence.toString(), r.flags.join("|"), r.protocolVersion]);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n")], { type: "text/csv" }));
+  a.download = `facemetrics-${d.session.id}.csv`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
 function FindingField({ def, current, onSave }: { def: { key: string; label: string; type: string; options?: string[] }; current?: Finding; onSave: (v: string) => Promise<void> }) {

@@ -16,7 +16,7 @@ export default function NewSubject() {
     e.preventDefault(); setErr(""); setBusy(true);
     try {
       const r = await api<{ id: string }>("/api/subjects", { method: "POST", json: { ...f, age_years: f.age_years ? Number(f.age_years) : undefined, retention_years: Number(f.retention_years) } });
-      router.push(`/subjects/${r.id}`);
+      router.push(new URLSearchParams(window.location.search).get("then") === "session" ? `/sessions/new?subject=${r.id}` : `/subjects/${r.id}`);
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   }
 

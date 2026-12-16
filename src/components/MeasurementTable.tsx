@@ -22,40 +22,39 @@ export function flagText(f: string) {
 
 export function formatValue(r: MeasurementResult): string {
   if (r.value === null) return r.normalised ? `${r.normalised.value.toFixed(3)} × ${r.normalised.by}` : "—";
-  const v = r.unit === "deg" ? `${r.value.toFixed(1)}°` : r.unit === "mm" ? `${r.value.toFixed(1)} mm` : r.unit === "%" ? `${r.value.toFixed(1)} %` : r.value.toFixed(3);
-  return v;
+  return r.unit === "deg" ? `${r.value.toFixed(1)}°` : r.unit === "mm" ? `${r.value.toFixed(1)} mm` : r.unit === "%" ? `${r.value.toFixed(1)} %` : r.value.toFixed(3);
 }
 
+/** Measurement list: each value is a large paper plate (never glassy text over a face). */
 export default function MeasurementTable({ results, sex, extraRefs = [], population }: { results: MeasurementResult[]; sex?: "M" | "F"; extraRefs?: ReferenceRange[]; population?: string }) {
-  if (!results.length) return <p className="text-sm text-slate-500">No measurements for this view yet.</p>;
+  if (!results.length) return <p className="text-sm text-[var(--text-muted)]">No measurements for this view yet.</p>;
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead className="bg-slate-100 text-left text-xs uppercase tracking-wide text-slate-600">
-          <tr><th className="px-2 py-2">Measurement</th><th className="px-2">Side</th><th className="px-2">Value</th><th className="px-2">Conf.</th><th className="px-2">Indian reference (descriptive)</th><th className="px-2">Flags</th></tr>
-        </thead>
-        <tbody>
-          {results.map((r) => {
-            const all = findReferences(r.id, sex, extraRefs, population);
-            const refs = r.value === null ? [] : all.filter((x) => x.unit === r.unit);
-            const needsCal = r.value === null && r.unit === "mm" && all.length > 0;
-            return (
-              <tr key={r.id} className="border-b border-slate-100 align-top">
-                <td className="px-2 py-2"><div className="font-medium">{r.name}</div><div className="text-xs text-slate-500">{r.formula}</div></td>
-                <td className="px-2 py-2">{r.side}</td>
-                <td className="px-2 py-2 font-mono">{formatValue(r)}</td>
-                <td className={`px-2 py-2 font-mono ${r.confidence < 0.6 ? "text-red-700" : r.confidence < 0.8 ? "text-amber-700" : "text-emerald-700"}`}>{r.confidence.toFixed(2)}</td>
-                <td className="px-2 py-2 text-xs">
-                  {refs.length ? refs.map((x, i) => (
-                    <div key={i}>{x.mean}{x.sd ? ` ± ${x.sd}` : ""} {x.unit}{x.sd && r.value !== null ? ` (z ${((r.value - x.mean!) / x.sd).toFixed(1)})` : ""} ({x.sex}, {x.population}; {x.source.doi ? <a className="underline" href={`https://doi.org/${x.source.doi}`} target="_blank" rel="noreferrer">source</a> : x.source.citation})</div>
-                  )) : needsCal ? <span className="text-slate-500">available after calibration</span> : <span className="text-slate-400">none loaded</span>}
-                </td>
-                <td className="px-2 py-2 text-xs">{r.flags.map((f) => <span key={f} className="mr-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-amber-900">{flagText(f)}</span>)}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <ul className="space-y-2">
+      {results.map((r) => {
+        const all = findReferences(r.id, sex, extraRefs, population);
+        const refs = r.value === null ? [] : all.filter((x) => x.unit === r.unit);
+        const needsCal = r.value === null && r.unit === "mm" && all.length > 0;
+        const conf = r.confidence < 0.6 ? "chip-danger" : r.confidence < 0.8 ? "chip-gold" : "chip-ok";
+        return (
+          <li key={r.id} className="rounded-2xl border border-[var(--stroke)] bg-[rgba(7,19,28,0.35)] p-3">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0 flex-1 basis-40">
+                <div className="font-semibold text-[var(--paper)]">{r.name}</div>
+                <div className="text-xs text-[var(--text-faint)]">{r.side} · {r.formula}</div>
+              </div>
+              <span className={`paper max-w-full px-3 py-1.5 font-semibold ${r.value === null ? "text-sm" : "text-lg"}`}>{formatValue(r)}</span>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+              <span className={`chip ${conf} !min-h-[26px] num`}>conf {r.confidence.toFixed(2)}</span>
+              {refs.map((x, i) => (
+                <span key={i} className="text-[var(--text-muted)]">ref <span className="num">{x.mean}{x.sd ? ` ± ${x.sd}` : ""} {x.unit}{x.sd && r.value !== null ? ` (z ${((r.value - x.mean!) / x.sd).toFixed(1)})` : ""}</span> ({x.sex}, {x.population}; {x.source.doi ? <a className="underline" href={`https://doi.org/${x.source.doi}`} target="_blank" rel="noreferrer">source</a> : x.source.citation})</span>
+              ))}
+              {needsCal && <span className="text-[var(--text-faint)]">reference available after calibration</span>}
+              {r.flags.map((f) => <span key={f} className="chip chip-gold !min-h-[26px]">{flagText(f)}</span>)}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

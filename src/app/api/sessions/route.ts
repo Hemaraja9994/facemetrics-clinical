@@ -4,7 +4,9 @@ import { MODULE_BY_ID } from "@/lib/modules/registry";
 export const GET = handle(async (req: Request) => {
   await requireUser(req);
   const { results } = await env().DB.prepare(
-    `SELECT s.*, (SELECT COUNT(*) FROM images i WHERE i.session_id = s.id AND i.deleted_at IS NULL) AS image_count
+    `SELECT s.*, (SELECT COUNT(*) FROM images i WHERE i.session_id = s.id AND i.deleted_at IS NULL) AS image_count,
+            (SELECT i.id FROM images i WHERE i.session_id = s.id AND i.deleted_at IS NULL ORDER BY (i.view = 'frontal') DESC, i.created_at DESC LIMIT 1) AS thumb_id,
+            (SELECT GROUP_CONCAT(DISTINCT i.view) FROM images i WHERE i.session_id = s.id AND i.deleted_at IS NULL) AS views_done
      FROM sessions s JOIN subjects p ON p.id = s.subject_id WHERE p.deleted_at IS NULL ORDER BY s.created_at DESC LIMIT 50`).all();
   return Response.json(results);
 });

@@ -76,6 +76,16 @@ Local sign-in: `.dev.vars` sets `ALLOW_DEV_AUTH=true` and `DEV_USER_EMAIL=dev.su
 
 To run the real Cloudflare runtime locally: `npm run preview`.
 
+## Interface ("clinical glass")
+
+- Design tokens are CSS variables in `src/app/globals.css` (`--ink`, `--glass`, `--teal`, `--gold`, `--paper`, …); Tailwind's neutral/status scales are re-mapped onto them so there is one palette.
+- Glass primitives: `glass`, `glass-strong`, `card`, `paper` (measurement read-outs), `chip`, `btn-primary`, `btn-secondary`; 3D clinical icons in `src/components/Icon3D.tsx`; module slabs in `src/components/ModuleSlabs.tsx`.
+- Fonts are self-hosted (Source Sans 3 for UI, IBM Plex Sans with tabular numerals for numbers).
+- Ctrl/Cmd-K command palette; density toggle (Comfortable / Compact); arrow keys nudge the selected landmark (Shift = 5 px) and Ctrl/Cmd-Z undoes; `prefers-reduced-motion` freezes tilt.
+- Print summary at `/sessions/:id/print` is black on white.
+- Optional clinic name in the top bar: set `NEXT_PUBLIC_CLINIC_NAME` at build time.
+- Landmark and formula reference: `docs/landmarks.md` (generated; `npm run docs:landmarks`, checked by the test suite).
+
 ## Deploying to Cloudflare (Workers + D1 + KV/R2)
 
 1. Create a Cloudflare account and log in: `npx wrangler login`
