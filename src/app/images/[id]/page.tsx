@@ -8,7 +8,10 @@ import MeasurementTable from "@/components/MeasurementTable";
 import { PageHero } from "@/components/ui";
 import { useBreadcrumb } from "@/components/AppShell";
 import { ViewGlyph } from "@/components/graphics";
-import { Download, FileSpreadsheet, History, Newspaper } from "lucide-react";
+import { Download, FileSpreadsheet, History, Newspaper, Rotate3d } from "lucide-react";
+import dynamic from "next/dynamic";
+
+const FaceMesh3D = dynamic(() => import("@/components/pose/FaceMesh3D"), { ssr: false });
 import PublicationExport from "@/components/clinical/PublicationExport";
 import { canDecide, useMe } from "@/lib/client/me";
 import { CARD, detectCard } from "@/lib/calibration/card";
@@ -50,6 +53,7 @@ export default function ImagePage() {
   const [refs, setRefs] = useState<ReferenceRange[]>([]);
   const [population, setPopulation] = useState("");
   const [publishing, setPublishing] = useState(false);
+  const [view3d, setView3d] = useState<Landmark[] | null>(null); // landmarks as they stood when the 3D view was opened
   const [cardMsg, setCardMsg] = useState<{ tone: "good" | "warn" | "info"; text: string } | null>(null);
   const [scanning, setScanning] = useState(false);
   const autoScan = useRef(false);
@@ -212,9 +216,11 @@ export default function ImagePage() {
           <button className="btn-on-dark" onClick={exportCsv}><FileSpreadsheet className="size-4" aria-hidden /> CSV</button>
           <button className="btn-on-dark" onClick={exportAnnotated}><Download className="size-4" aria-hidden /> Annotated image</button>
           {canDecide(me) && <button className="btn-on-dark" onClick={() => { setPublishing(true); setTimeout(() => document.getElementById("publication")?.scrollIntoView({ behavior: "smooth" }), 50); }}><Newspaper className="size-4" aria-hidden /> For publication</button>}
+          <button className="btn-on-dark" onClick={() => { setView3d(lms); setTimeout(() => document.getElementById("view3d")?.scrollIntoView({ behavior: "smooth" }), 50); }}><Rotate3d className="size-4" aria-hidden /> 3D view</button>
           <button className="btn-ghost-dark" onClick={showAudit}><History className="size-4" aria-hidden /> Audit</button>
         </>}
       />
+      {view3d && <FaceMesh3D src={imageUrl(id)} width={d.image.width} height={d.image.height} landmarks={view3d} onClose={() => setView3d(null)} />}
       {publishing && <PublicationExport imageId={id} subjectId={d.image.subject_id} width={d.image.width} height={d.image.height} landmarks={lms} onClose={() => setPublishing(false)} />}
       <div className="lg:hidden"><div className="chip-row">
         <a className="chip" href="#review">Review</a>
