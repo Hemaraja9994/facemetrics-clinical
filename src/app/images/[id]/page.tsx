@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
-import LandmarkCanvas from "@/components/LandmarkCanvas";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import LandmarkCanvas, { isLowConf } from "@/components/LandmarkCanvas";
+import ExportSheet from "@/components/ExportSheet";
 import MeasurementTable from "@/components/MeasurementTable";
 import { api, imageUrl } from "@/lib/client/api";
 import { landmarksForView, MAPPING_VERSION } from "@/lib/landmarks/catalog";
@@ -37,6 +38,38 @@ export default function ImagePage() {
   const [labels, setLabels] = useState(true);
   const [refs, setRefs] = useState<ReferenceRange[]>([]);
   const [population, setPopulation] = useState("");
+  const [pinned, setPinned] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const history = useRef<Landmark[][]>([]);
+  const lmsRef = useRef<Landmark[]>([]);
+  useEffect(() => { lmsRef.current = lms; }, [lms]);
+  const snapshot = useCallback(() => { history.current = [...history.current.slice(-49), lmsRef.current]; }, []);
+  const undo = useCallback(() => {
+    const prev = history.current.pop();
+    if (prev) { setLms(prev); setDirty(true); }
+  }, []);
+  const nudge = useCallback((lid: string, dx: number, dy: number) => {
+    setLms((prev) => prev.map((l) => (l.id === lid ? { ...l, x: l.x + dx, y: l.y + dy, confidence: 1, visibility: "visible", source: l.source === "clinician" ? "clinician" : "auto_corrected" } : l)));
+    setDirty(true);
+  }, []);
+  // Keyboard: arrows nudge the selected landmark 1 px (Shift: 5 px); Ctrl/Cmd-Z undoes the last move.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (t && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA")) return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); return; }
+      if (!selected) return;
+      const step = e.shiftKey ? 5 : 1;
+      const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      if (!e.repeat) snapshot();
+      nudge(selected, d[0], d[1]);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selected, undo, nudge, snapshot]);
+  useEffect(() => { if (new URLSearchParams(window.location.search).get("export") === "1") queueMicrotask(() => setExporting(true)); }, []);
   useEffect(() => { api<ReferenceRow[]>("/api/references").then((r) => setRefs(r.map(rowToRange))).catch(() => {}); }, []);
 
   function apply(data: Data) {
@@ -45,6 +78,7 @@ export default function ImagePage() {
     setLms(cur ? (JSON.parse(cur.landmarks_json) as Landmark[]) : []);
     setCal(data.measurementSet ? (JSON.parse(data.measurementSet.calibration_json) as CalibrationStatus) : { kind: "none" });
     setDirty(false);
+    history.current = [];
   }
   const load = () => api<Data>(`/api/images/${id}`).then(apply);
   useEffect(() => {
@@ -61,7 +95,7 @@ export default function ImagePage() {
   const quality: QualityReport | null = d.image.quality_json ? JSON.parse(d.image.quality_json) : null;
   const defs = landmarksForView(view);
   const missing = defs.filter((def) => !lms.find((l) => l.id === def.id));
-  const lowConf = lms.filter((l) => l.confidence < 0.6 && l.source === "auto");
+  const lowConf = lms.filter(isLowConf);
   const sex = d.image.subject_sex === "M" || d.image.subject_sex === "F" ? d.image.subject_sex : undefined;
 
   function move(lid: string, p: Point) {
@@ -76,6 +110,7 @@ export default function ImagePage() {
     }
     if (!placing) return;
     const def = defs.find((x) => x.id === placing)!;
+    snapshot();
     setLms((prev) => [...prev.filter((l) => l.id !== def.id), {
       id: def.id, name: def.name, abbreviation: def.abbreviation, side: def.side, view: view!, x: p.x, y: p.y, confidence: 1, visibility: "visible",
       source: "clinician", modelVersion: "manual", mappingVersion: MAPPING_VERSION,
@@ -122,7 +157,7 @@ export default function ImagePage() {
     const r = Math.max(4, c.width / 220);
     ctx.font = `${r * 2.6}px sans-serif`;
     for (const l of lms) {
-      ctx.fillStyle = l.source !== "auto" ? "#2563eb" : l.confidence < 0.6 ? "#dc2626" : "#16a34a";
+      ctx.fillStyle = l.source !== "auto" ? "#1f8a8a" : l.confidence < 0.6 ? "#e4b15a" : "#3dccc7";
       ctx.beginPath(); ctx.arc(l.x, l.y, r, 0, Math.PI * 2); ctx.fill();
       ctx.lineWidth = r / 3; ctx.strokeStyle = "black"; ctx.strokeText(l.abbreviation, l.x + r * 1.6, l.y - r);
       ctx.fillStyle = "white"; ctx.fillText(l.abbreviation, l.x + r * 1.6, l.y - r);
@@ -135,97 +170,135 @@ export default function ImagePage() {
   async function showAudit() { setAuditRows(await api<AuditRow[]>(`/api/audit?type=image&id=${id}`)); }
 
   const calExtra = calPts.length ? (
-    <g>{calPts.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={Math.max(4, d.image.width / 220)} fill="#a855f7" stroke="white" />)}
-      {calPts.length === 2 && <line x1={calPts[0].x} y1={calPts[0].y} x2={calPts[1].x} y2={calPts[1].y} stroke="#a855f7" strokeWidth={Math.max(2, d.image.width / 600)} />}</g>
+    <g>{calPts.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={Math.max(4, d.image.width / 300)} fill="#e4b15a" stroke="#07131c" />)}
+      {calPts.length === 2 && <line x1={calPts[0].x} y1={calPts[0].y} x2={calPts[1].x} y2={calPts[1].y} stroke="#e4b15a" strokeWidth={Math.max(2, d.image.width / 600)} />}</g>
   ) : null;
+  const calibrated = cal.kind !== "none";
+  const sel = lms.find((l) => l.id === selected);
+  const reasonFor = (l: Landmark) => l.visibility !== "visible"
+    ? `${l.name}: the point looks occluded or outside the face contour (confidence ${l.confidence.toFixed(2)}); drag it to the correct position or confirm it.`
+    : `${l.name}: model confidence ${l.confidence.toFixed(2)} is below 0.60, usually from shadow, hair or head rotation; check and drag if needed.`;
+  const actions = (
+    <>
+      <button className="btn-primary" onClick={save}>{dirty ? "Accept corrections" : "Accept view"}</button>
+      <Link className="btn-secondary" href={`/sessions/${d.image.session_id}/capture/${view}`}>Retake</Link>
+      <button className="btn-secondary" onClick={() => { const t = lowConf[0] ?? lms[0]; if (t) setSelected(t.id); setLabels(true); }}>Correct landmark</button>
+      <Link className="btn-secondary" href={`/subjects/${d.image.subject_id}/compare`}>Compare</Link>
+      <button className="btn-secondary" onClick={() => setExporting(true)}>Export</button>
+    </>
+  );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 pb-24 xl:pb-0">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="h1">{VIEW_LABELS[view]} · {mod.name}</h1>
-          <p className="text-sm text-slate-600">Subject <Link className="underline" href={`/subjects/${d.image.subject_id}`}>{d.image.subject_id}</Link> · session <Link className="underline" href={`/sessions/${d.image.session_id}`}>{d.image.session_id}</Link> · {d.image.timepoint} · captured {d.image.captured_at}</p>
+          <p className="text-sm text-[var(--text-muted)]">Subject <Link className="num underline" href={`/subjects/${d.image.subject_id}`}>{d.image.subject_id}</Link> · session <Link className="num underline" href={`/sessions/${d.image.session_id}`}>{d.image.session_id}</Link> · {d.image.timepoint} · <span className="num">{d.image.captured_at}</span></p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button className="btn-secondary" onClick={exportCsv}>Export CSV</button>
-          <button className="btn-secondary" onClick={exportAnnotated}>Export annotated image</button>
-          <button className="btn-secondary" onClick={showAudit}>Audit history</button>
-        </div>
+        <div className="no-print hidden gap-2 xl:flex">{actions}</div>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="space-y-2">
-          <LandmarkCanvas src={imageUrl(id)} width={d.image.width} height={d.image.height} landmarks={lms} editable placing={placing || (calibrating ? "cal" : null)}
-            onPlace={place} onMove={move} selected={selected} onSelect={setSelected} extra={calExtra} showLabels={labels} />
-          <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600">
-            <span><i className="inline-block h-2 w-2 rounded-full bg-emerald-600" /> auto ≥ 0.8</span>
-            <span><i className="inline-block h-2 w-2 rounded-full bg-amber-600" /> 0.6–0.8</span>
-            <span><i className="inline-block h-2 w-2 rounded-full bg-red-600" /> &lt; 0.6 – review</span>
-            <span><i className="inline-block h-2 w-2 rounded-full bg-blue-600" /> clinician placed/corrected</span>
-            <label className="ml-auto flex items-center gap-1"><input type="checkbox" checked={labels} onChange={(e) => setLabels(e.target.checked)} /> labels</label>
+      <div className="grid gap-[var(--gap)] xl:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="space-y-3 xl:sticky xl:top-24 xl:self-start">
+          <div className="relative">
+            <LandmarkCanvas src={imageUrl(id)} width={d.image.width} height={d.image.height} landmarks={lms} editable placing={placing || (calibrating ? "cal" : null)}
+              onPlace={place} onMove={move} selected={selected} onSelect={(lid) => { snapshot(); setSelected(lid); }} extra={calExtra} showLabels={labels} />
+            {/* persistent calibration status on a solid plate */}
+            <span className={`paper absolute left-3 top-3 px-3 py-1.5 text-xs font-semibold ${calibrated ? "" : "!bg-[#fbf1de] !text-[#5a3d07]"}`}>
+              {calibrated ? `Scale reference — mm (${cal.knownMm} mm)` : "Uncalibrated — ratios only"}
+            </span>
           </div>
+          <div className="glass flex flex-wrap items-center gap-3 p-3 text-xs text-[var(--text-muted)]">
+            <span className="flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-full bg-[var(--teal-bright)]" /> detected</span>
+            <span className="flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-full border-2 border-[var(--gold)]" /> low confidence – review</span>
+            <span className="flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-full bg-[var(--paper)]" /> clinician placed / corrected</span>
+            <span>Arrow keys nudge 1 px (Shift 5 px) · Ctrl/Cmd-Z undo</span>
+            <label className="ml-auto flex min-h-[44px] items-center gap-2"><input type="checkbox" checked={labels} onChange={(e) => setLabels(e.target.checked)} /> labels</label>
+          </div>
+          {sel && <p className="glass p-3 text-sm">Selected <b className="text-[var(--paper)]">{sel.name}</b> · <span className="num">x {sel.x.toFixed(1)}, y {sel.y.toFixed(1)}</span> · drag, or use the arrow keys.</p>}
         </div>
 
-        <aside className="space-y-3 text-sm">
-          <div className="card space-y-2">
+        <aside className={`space-y-3 text-sm ${pinned ? "md:sticky md:bottom-0 md:z-10 md:max-h-[55vh] md:overflow-y-auto xl:static xl:max-h-none" : ""}`}>
+          <section className="card space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="h2">Measurements {dirty && <span className="chip chip-gold ml-1 align-middle">live preview</span>}</h2>
+              <button className="btn-secondary hidden px-3 text-xs md:inline-flex xl:hidden" onClick={() => setPinned((p) => !p)} aria-pressed={pinned}>{pinned ? "Unpin" : "Pin"}</button>
+            </div>
+            <label className="label" htmlFor="pop">Reference population</label>
+            <select id="pop" className="input" value={population} onChange={(e) => setPopulation(e.target.value)}>
+              <option value="">All loaded (Indian default)</option>{populations(refs).map((p) => <option key={p}>{p}</option>)}
+            </select>
+            <MeasurementTable results={preview} sex={sex} extraRefs={refs} population={population || undefined} />
+            {mod.planned.length > 0 && <p className="text-xs text-[var(--text-faint)]">Not yet automated (record as findings): {mod.planned.join("; ")}.</p>}
+          </section>
+
+          <section className="card space-y-2">
             <h2 className="h2">Review</h2>
-            {quality && <p>Capture quality: <b>{quality.score}%</b> {d.image.quality_passed ? <span className="text-emerald-700">(passed)</span> : <span className="text-amber-700">(override: {d.image.override_reason})</span>}</p>}
-            {lowConf.length > 0 && <p className="rounded bg-red-50 p-2 text-red-800">{lowConf.length} low-confidence landmark(s) need review: {lowConf.map((l) => `${l.abbreviation} ${l.side !== "midline" ? l.side : ""}`).join(", ")}</p>}
+            {quality && <p>Capture quality <span className="num font-semibold text-[var(--paper)]">{quality.score}%</span> {d.image.quality_passed ? <span className="chip chip-ok">accepted</span> : <span className="chip chip-gold">override: {d.image.override_reason}</span>}</p>}
+            {lowConf.length > 0 && (
+              <ul className="space-y-1">{lowConf.map((l) => (
+                <li key={l.id}><button className="w-full rounded-xl border border-[var(--gold)] bg-[rgba(228,177,90,0.12)] p-2 text-left text-[#f3d7a6]" onClick={() => setSelected(l.id)}>{reasonFor(l)}</button></li>
+              ))}</ul>
+            )}
             {missing.length > 0 && (
               <div>
-                <p className="mb-1">Landmarks to place manually ({missing.length}):</p>
+                <p className="mb-1">Place manually ({missing.length}):</p>
                 <div className="flex flex-wrap gap-1">{missing.map((m) => (
                   <button key={m.id} title={m.definition} onClick={() => { setCalibrating(false); setPlacing(placing === m.id ? null : m.id); }}
-                    className={`rounded border px-2 py-0.5 text-xs ${placing === m.id ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300"}`}>{m.abbreviation}{m.side !== "midline" ? ` ${m.side}` : ""}</button>))}
+                    className={`chip min-h-[44px] ${placing === m.id ? "glass-selected !bg-[var(--glass-strong)]" : ""}`}>{m.abbreviation}{m.side !== "midline" ? ` ${m.side}` : ""}</button>))}
                 </div>
-                {placing && <p className="mt-1 text-xs text-blue-800">Click the image to place: {defs.find((x) => x.id === placing)?.name} – {defs.find((x) => x.id === placing)?.definition}</p>}
+                {placing && <p className="mt-1 text-xs text-[var(--teal-bright)]">Tap the image to place {defs.find((x) => x.id === placing)?.name}: {defs.find((x) => x.id === placing)?.definition}</p>}
               </div>
             )}
-            {selected && <p className="text-xs text-slate-600">Selected: {lms.find((l) => l.id === selected)?.name} (drag to correct)</p>}
-          </div>
+          </section>
 
-          <div className="card space-y-2">
+          <section className="card space-y-2">
             <h2 className="h2">Calibration</h2>
-            <p>Status: <b>{cal.kind === "none" ? "Uncalibrated – ratios and angles only" : `Scale reference (${cal.knownMm} mm, ${cal.mmPerPx.toFixed(4)} mm/px)`}</b></p>
+            <p className="text-[var(--text-muted)]">{calibrated ? <>Scale reference <span className="num">{cal.knownMm} mm · {cal.mmPerPx.toFixed(4)} mm/px</span></> : "Uncalibrated: angles, ratios and normalised values only. Millimetres stay hidden."}</p>
             {!calibrating ? (
-              <button className="btn-secondary" onClick={() => { setPlacing(null); setCalPts([]); setCalibrating(true); }}>Set scale from ruler in photo</button>
+              <button className="btn-secondary w-full" onClick={() => { setPlacing(null); setCalPts([]); setCalibrating(true); }}>Set scale from ruler in photo</button>
             ) : (
-              <div className="space-y-2 rounded bg-purple-50 p-2">
-                <p className="text-xs">Click two points on a ruler held in the facial plane, then enter the true distance.</p>
-                <div className="flex items-center gap-2"><input className="input w-24" type="number" value={calMm} onChange={(e) => setCalMm(e.target.value)} /> mm
+              <div className="space-y-2 rounded-xl border border-[var(--gold)] p-3">
+                <p className="text-xs">Tap two points on a ruler held in the facial plane, then enter the true distance.</p>
+                <div className="flex items-center gap-2"><input className="input num w-24" type="number" value={calMm} onChange={(e) => setCalMm(e.target.value)} aria-label="Known distance in millimetres" /> mm
                   <button className="btn-primary" onClick={applyCalibration}>Apply</button><button className="btn-secondary" onClick={() => setCalibrating(false)}>Cancel</button></div>
               </div>
             )}
-            {cal.kind !== "none" && <button className="text-xs underline" onClick={() => setCal({ kind: "none" })}>Remove calibration</button>}
-          </div>
+            {calibrated && <button className="text-xs underline" onClick={() => setCal({ kind: "none" })}>Remove calibration</button>}
+          </section>
 
-          <div className="card space-y-2">
+          <section className="card space-y-2">
             <h2 className="h2">Save</h2>
-            {dirty && <input className="input" placeholder="Reason for correction (required)" value={reason} onChange={(e) => setReason(e.target.value)} />}
+            {dirty && <input className="input" placeholder="Reason for correction (required, kept in audit trail)" value={reason} onChange={(e) => setReason(e.target.value)} />}
             <button className="btn-primary w-full" onClick={save}>{dirty ? "Save corrected landmarks & measurements" : "Save measurements"}</button>
-            {msg && <p className="text-xs text-slate-700">{msg}</p>}
-            <details className="text-xs text-slate-600"><summary>Landmark versions ({d.landmarkSets.length})</summary>
-              <ul className="mt-1 space-y-1">{d.landmarkSets.map((s) => <li key={s.id}>{s.created_at} · {s.source} · {s.created_by}{s.reason ? ` · “${s.reason}”` : ""}</li>)}</ul>
+            {msg && <p className="text-xs" role="status">{msg}</p>}
+            <details className="text-xs text-[var(--text-muted)]"><summary className="cursor-pointer">Landmark versions ({d.landmarkSets.length}) · audit</summary>
+              <ul className="mt-1 space-y-1">{d.landmarkSets.map((s) => <li key={s.id}><span className="num">{s.created_at}</span> · {s.source} · {s.created_by}{s.reason ? ` · “${s.reason}”` : ""}</li>)}</ul>
+              <button className="btn-secondary mt-2" onClick={showAudit}>Show full audit history</button>
             </details>
-          </div>
+          </section>
         </aside>
       </div>
-
-      <section className="card">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 className="h2">Measurements {dirty && <span className="text-xs font-normal text-amber-700">(live preview – not yet saved)</span>}</h2>
-          <label className="text-xs text-slate-600">Reference population{" "}
-            <select className="input inline-block w-auto" value={population} onChange={(e) => setPopulation(e.target.value)}>
-              <option value="">All loaded (Indian default)</option>{populations(refs).map((p) => <option key={p}>{p}</option>)}
-            </select></label></div>
-        <MeasurementTable results={preview} sex={sex} extraRefs={refs} population={population || undefined} />
-        {mod.planned.length > 0 && <p className="mt-3 text-xs text-slate-500">Not yet automated (record as findings): {mod.planned.join("; ")}.</p>}
-      </section>
 
       {auditRows && (
         <section className="card text-xs">
           <h2 className="h2 mb-2">Audit history</h2>
-          <ul className="space-y-1">{auditRows.map((a, i) => <li key={i} className="font-mono">{a.at} · {a.actor} · {a.action} {a.detail_json ?? ""}</li>)}</ul>
+          <ul className="space-y-1">{auditRows.map((a, i) => <li key={i} className="num">{a.at} · {a.actor} · {a.action} {a.detail_json ?? ""}</li>)}</ul>
         </section>
+      )}
+
+      {/* sticky action bar on tablet / phone */}
+      <div className="no-print fixed inset-x-0 bottom-0 z-20 px-3 pb-[max(10px,env(safe-area-inset-bottom))] xl:hidden">
+        <div className="glass mx-auto flex max-w-5xl gap-2 overflow-x-auto p-2 [&>*]:shrink-0">{actions}</div>
+      </div>
+
+      {exporting && (
+        <ExportSheet onClose={() => setExporting(false)} items={[
+          { label: "Annotated PNG", hint: "photo with landmarks, view, timepoint and calibration status", run: exportAnnotated },
+          { label: "Measurement CSV", hint: "this view, with formula, confidence and protocol version", run: exportCsv },
+          { label: "JSON bundle", hint: "whole session: landmarks, measurements, metadata, versions", href: `/api/sessions/${d.image.session_id}/export` },
+          { label: "Print-ready summary", hint: "black on white, for the clinical file", href: `/sessions/${d.image.session_id}/print` },
+        ]} />
       )}
     </div>
   );

@@ -27,7 +27,7 @@ export interface CaptureResult {
  *   "Capture anyway" needs a written reason, which is stored in the audit trail.
  * The stored photo is never mirrored (patient-side convention depends on it).
  */
-export default function CameraCapture({ view, onCapture }: { view: ViewId; onCapture: (r: CaptureResult) => Promise<void> }) {
+export default function CameraCapture({ view, onCapture, dock, filmstrip }: { view: ViewId; onCapture: (r: CaptureResult) => Promise<void>; dock?: React.ReactNode; filmstrip?: React.ReactNode }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const statsCanvas = useRef<HTMLCanvasElement | null>(null);
@@ -38,6 +38,7 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
   const [override, setOverride] = useState("");
   const [showOverride, setShowOverride] = useState(false);
   const lastFace = useRef<NormLm[] | null>(null);
+  const [streak, setStreak] = useState(0);
 
   // Start camera
   useEffect(() => {
@@ -93,6 +94,7 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
       }
       const r = evaluateQuality({ view, frameW: W, frameH: H, faces, blendshapes: blendshapeMap(res), stats });
       setReport(r);
+      setStreak((k) => (r.passed ? Math.min(k + 1, 99) : 0));
       drawOverlay(overlayRef.current, W, H, f, view);
     };
     raf = requestAnimationFrame(loop);
@@ -128,52 +130,59 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
   }, [report, override, view, onCapture]);
 
   const failing = report?.checks.filter((c) => !c.passed && c.severity === "required") ?? [];
-  const topHint = failing.find((c) => c.hint)?.hint;
+  const topHint = failing.find((c) => c.hint)?.hint ?? failing[0]?.label;
+  const accepted = !!report?.passed && streak >= 5;
+  const reason = failing[0]?.label;
+  const pill = status ? { t: status, k: "wait" } : !report ? { t: "Hold — checking pose", k: "wait" } : accepted ? { t: "View accepted", k: "ok" } : report.passed ? { t: "Hold — checking pose", k: "wait" } : { t: `Not accepted: ${reason ? reason.toLowerCase() : "check the guide"}`, k: "bad" };
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
-      <div className="relative overflow-hidden rounded-lg bg-black">
-        <video ref={videoRef} playsInline muted className="block w-full" style={{ transform: facing === "user" ? "scaleX(-1)" : undefined }} />
-        <canvas ref={overlayRef} className="pointer-events-none absolute inset-0 h-full w-full" style={{ transform: facing === "user" ? "scaleX(-1)" : undefined }} />
-        <div className="absolute left-0 right-0 top-0 flex items-center justify-between bg-black/60 px-3 py-2 text-sm text-white">
-          <span className="font-semibold">{VIEW_LABELS[view]}</span>
-          <span>{report ? `Quality ${report.score}%` : "…"}</span>
+    <div className="space-y-3">
+      <div className="relative h-[66dvh] overflow-hidden bg-black md:h-[74dvh]" style={{ borderRadius: "var(--r-stage)", boxShadow: "inset 0 1px 0 var(--highlight), var(--shadow)", border: "1px solid var(--stroke)" }}>
+        <video ref={videoRef} playsInline muted className="absolute inset-0 h-full w-full object-contain" style={{ transform: facing === "user" ? "scaleX(-1)" : undefined }} />
+        <canvas ref={overlayRef} className="pointer-events-none absolute inset-0 h-full w-full object-contain" style={{ transform: facing === "user" ? "scaleX(-1)" : undefined }} />
+        {/* one-line coaching at the top, never a paragraph over the face */}
+        <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-2 p-3">
+          <span className="chip glass-strong shrink-0">{VIEW_LABELS[view]}</span>
+          <button onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))} className="chip glass-strong min-h-[44px]" title="Switch camera">Switch</button>
         </div>
-        {(status || topHint) && (
-          <div className={`absolute bottom-0 left-0 right-0 px-4 py-3 text-center text-lg font-semibold ${status ? "bg-slate-800/80 text-white" : "bg-amber-500/90 text-black"}`}>
-            {status || topHint}
-          </div>
-        )}
+        {topHint && !status && !accepted && <p role="status" className="paper absolute inset-x-3 top-16 mx-auto w-fit max-w-[calc(100%-24px)] truncate px-4 py-2 text-center text-base font-semibold">{topHint}</p>}
+        {/* acceptance pill + physical shutter in the thumb zone */}
+        <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-3 p-4">
+          <span role="status" aria-live="polite" className={`paper px-5 py-2 text-sm font-semibold ${pill.k === "ok" ? "!bg-[#e6f7ef] !text-[#0d4f37]" : pill.k === "bad" ? "!bg-[#fdecee] !text-[#6d1d23]" : ""}`}>{pill.t}</span>
+          <button onClick={capture} disabled={busy || !report} data-ready={accepted} className="shutter" aria-label={accepted ? "Capture photograph" : "Capture anyway (reason required)"}>
+            <span className="sr-only">{busy ? "Saving" : "Capture"}</span>
+          </button>
+        </div>
+        {busy && <div className="edge-progress absolute inset-x-0 top-0 h-1" />}
       </div>
 
-      <aside className="space-y-3">
-        <div className="flex gap-2">
-          <button onClick={capture} disabled={busy || !report} className={`flex-1 rounded-md px-4 py-3 text-base font-semibold text-white disabled:opacity-50 ${report?.passed ? "bg-emerald-700 hover:bg-emerald-800" : "bg-slate-500"}`}>
-            {busy ? "Saving…" : report?.passed ? "Capture" : "Capture anyway…"}
-          </button>
-          <button onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))} className="rounded-md border border-slate-300 px-3 text-sm" title="Switch camera">Switch camera</button>
+      {dock}
+
+      {showOverride && !report?.passed && (
+        <div className="glass space-y-2 p-4 text-sm">
+          <label className="label" htmlFor="override">Reason for keeping a photo that failed checks (stored in the audit trail)</label>
+          <input id="override" value={override} onChange={(e) => setOverride(e.target.value)} className="input" placeholder="e.g. post-op dressing prevents neutral pose" />
+          <p className="text-xs text-[var(--text-muted)]">Then press the shutter again.</p>
         </div>
-        {showOverride && !report?.passed && (
-          <div className="rounded-md border border-amber-400 bg-amber-50 p-3 text-sm">
-            <label className="block font-medium">Reason for accepting a photo that failed quality checks (recorded in audit trail)</label>
-            <input value={override} onChange={(e) => setOverride(e.target.value)} className="mt-2 w-full rounded border border-slate-300 px-2 py-1" placeholder="e.g. post-op dressing prevents neutral pose" />
-          </div>
-        )}
-        <ul className="divide-y divide-slate-200 rounded-md border border-slate-200 bg-white text-sm">
+      )}
+
+      {filmstrip}
+
+      <details className="glass p-4 text-sm">
+        <summary className="cursor-pointer font-semibold text-[var(--paper)]">All checks {report ? <span className="num ml-1 text-[var(--text-muted)]">· quality {report.score}%</span> : null}</summary>
+        <ul className="mt-2 divide-y divide-[var(--stroke)]">
           {(report?.checks ?? []).map((c) => (
-            <li key={c.id} className="flex items-start gap-2 px-3 py-2">
-              <span className={`mt-0.5 inline-block h-3 w-3 shrink-0 rounded-full ${c.passed ? "bg-emerald-600" : c.severity === "required" ? "bg-red-600" : "bg-amber-500"}`} />
-              <span className="flex-1">
-                {c.label}
-                {c.value !== undefined && <span className="ml-1 text-slate-500">({c.value}{c.target ? `; target ${c.target}` : ""})</span>}
-                {!c.passed && c.hint && <span className="block text-slate-700">{c.hint}</span>}
-                {c.passed && c.severity === "advisory" && c.hint && <span className="block text-slate-500">{c.hint}</span>}
+            <li key={c.id} className="flex items-start gap-2 py-2">
+              <span className={`mt-1 inline-block h-3 w-3 shrink-0 rounded-full ${c.passed ? "bg-[var(--ok)]" : c.severity === "required" ? "bg-[var(--danger)]" : "bg-[var(--gold)]"}`} />
+              <span className="flex-1">{c.label}
+                {c.value !== undefined && <span className="num ml-1 text-[var(--text-faint)]">({c.value}{c.target ? `; target ${c.target}` : ""})</span>}
+                {!c.passed && c.hint && <span className="block text-[var(--text-muted)]">{c.hint}</span>}
               </span>
             </li>
           ))}
         </ul>
-        <p className="text-xs text-slate-500">Landmark detection runs on this device. Use the rear camera on a tripod at a fixed distance, with a plain background and even, diffuse lighting.</p>
-      </aside>
+        <p className="mt-2 text-xs text-[var(--text-faint)]">Landmark detection runs on this device. Rear camera on a tripod at a fixed distance, plain background, even diffuse light, no wide-angle selfie geometry.</p>
+      </details>
     </div>
   );
 }
@@ -193,11 +202,11 @@ function drawOverlay(canvas: HTMLCanvasElement | null, W: number, H: number, f: 
     ctx.beginPath(); ctx.ellipse(W / 2, H / 2, H * 0.22, H * 0.3, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(W / 2, H * 0.15); ctx.lineTo(W / 2, H * 0.85); ctx.stroke();
   }
-  ctx.strokeStyle = "rgba(56,189,248,0.8)";
+  ctx.strokeStyle = "rgba(61,204,199,0.8)";
   ctx.beginPath(); ctx.moveTo(W * 0.2, H * 0.44); ctx.lineTo(W * 0.8, H * 0.44); ctx.stroke(); // approx. FH / eye level guide
   ctx.setLineDash([]);
   if (!f) return;
-  ctx.fillStyle = "rgba(34,197,94,0.9)";
+  ctx.fillStyle = "rgba(61,204,199,0.95)";
   for (const i of [4, 2, 168, 9, 152, 133, 362, 33, 263, 129, 358, 61, 291, 0, 17]) {
     const p = f[i]; if (!p) continue;
     ctx.beginPath(); ctx.arc(p.x * W, p.y * H, Math.max(3, W / 400), 0, Math.PI * 2); ctx.fill();

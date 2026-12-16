@@ -9,9 +9,11 @@ import { hashPassword, passwordProblem, safeEqual, startSession } from "@/lib/se
 export const POST = handle(async (req: Request) => {
   const b = await readJson<{ email?: string; code?: string; password?: string }>(req);
   const e = env();
-  const code = e.SETUP_CODE ?? "";
+  // Normalise: ignore surrounding whitespace/line breaks (e.g. from Windows `echo`), case and dashes.
+  const norm = (v: unknown) => String(v ?? "").trim().replace(/[\s-]/g, "").toUpperCase();
+  const code = norm(e.SETUP_CODE);
   if (code.length < 12) throw new HttpError(403, "First-time setup is not enabled");
-  if (!safeEqual(String(b.code ?? ""), code)) throw new HttpError(403, "Setup code is incorrect");
+  if (!safeEqual(norm(b.code), code)) throw new HttpError(403, "Setup code is incorrect");
   const problem = passwordProblem(b.password);
   if (problem) throw new HttpError(400, problem);
   const email = String(b.email ?? "").trim().toLowerCase();
