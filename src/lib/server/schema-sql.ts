@@ -57,4 +57,23 @@ export const CLINICAL_SCHEMA: string[] = [
     revoked_reason TEXT
   )`,
   `CREATE INDEX IF NOT EXISTS idx_signoffs_session ON signoffs(session_id, signed_at)`,
+  `CREATE TABLE IF NOT EXISTS app_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT,
+    updated_by TEXT,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
+  `CREATE TABLE IF NOT EXISTS ai_drafts (
+    id TEXT PRIMARY KEY,
+    session_id TEXT NOT NULL REFERENCES sessions(id),
+    kind TEXT NOT NULL,
+    model TEXT NOT NULL,
+    mode TEXT NOT NULL,
+    input_hash TEXT NOT NULL,
+    output_json TEXT NOT NULL,
+    created_by TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    accepted_record_id TEXT
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_ai_drafts_session ON ai_drafts(session_id, created_at)`,
 ];

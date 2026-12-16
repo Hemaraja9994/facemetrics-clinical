@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { KeyRound, LogOut } from "lucide-react";
 import { api } from "@/lib/client/api";
 import { IconTile, PageHero } from "@/components/ui";
+import ProfileCard from "@/components/account/ProfileCard";
+import SettingsCard from "@/components/account/SettingsCard";
 
 interface Me { email: string; displayName: string | null; role: string; mustChangePassword?: boolean }
 
@@ -34,12 +36,14 @@ export default function Account() {
   }
 
   return (
-    <div className="mx-auto max-w-md space-y-4">
+    <div className="mx-auto max-w-3xl space-y-4">
       <PageHero
         title="Account"
         subtitle={me ? <>Hello, {me.displayName || me.email}<span className="mt-1 block">Signed in as <b>{me.email}</b> ({me.role})</span></> : "…"}
       />
       {me?.mustChangePassword && <p className="rounded-2xl bg-amber-50 p-3 text-sm text-amber-900">You are using a temporary password. Please choose your own password to continue.</p>}
+      {me && !me.mustChangePassword && (me.role === "admin" || me.role === "surgeon") && <ProfileCard />}
+      {me && !me.mustChangePassword && me.role === "admin" && <SettingsCard />}
       <form onSubmit={change} className="card space-y-3">
         <h2 className="h2 flex items-center gap-2"><IconTile icon={KeyRound} tone="violet" /> Change password</h2>
         <div><label className="label" htmlFor="cur">Current password</label>

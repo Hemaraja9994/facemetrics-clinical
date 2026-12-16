@@ -4,6 +4,7 @@
 interface __BaseEnv_CloudflareEnv {
 	PHOTOS?: R2Bucket;
 	PHOTOS_KV?: KVNamespace;
+	AI?: Ai;
 	DB: D1Database;
 	ASSETS: Fetcher;
 	RETENTION_DAYS_DEFAULT: "3650";

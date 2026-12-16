@@ -12,9 +12,11 @@ import { formatDateTime } from "@/lib/dates";
 import type { ModuleId } from "@/lib/types";
 import FieldForm from "@/components/clinical/FieldForm";
 import RecordCard from "@/components/clinical/RecordCard";
-import DictateButton from "@/components/clinical/DictateButton";
+import DictateButton, { DictationLanguagePicker } from "@/components/clinical/DictateButton";
 import AiDraftButton from "@/components/clinical/AiDraftButton";
 import RecordUpload from "@/components/clinical/RecordUpload";
+import { useAppSettings } from "@/lib/client/settings";
+import { aiLabel } from "@/lib/settings";
 
 export interface Rec<T> { id: string; data: T; created_by: string; created_at: string }
 export interface SessionClinical {
@@ -32,7 +34,7 @@ export function useSessionClinical(sessionId: string) {
   return { data, err, reload: load };
 }
 
-const save = (session_id: string, kind: string, data: unknown) => api("/api/clinical", { method: "POST", json: { session_id, kind, data } });
+const save = (session_id: string, kind: string, data: unknown, extra?: Record<string, unknown>) => api("/api/clinical", { method: "POST", json: { session_id, kind, data, ...extra } });
 const savedOf = (r: Rec<unknown> | null) => (r ? { by: r.created_by, at: r.created_at } : null);
 
 export default function SessionRecords({ sessionId, module }: { sessionId: string; module: ModuleId }) {
@@ -77,7 +79,7 @@ function Investigations({ sessionId, module, rec, onSaved }: { sessionId: string
                 </label>
                 {e && (
                   <div className="seg seg-sm" role="radiogroup" aria-label={`${n} status`}>
-                    {INVESTIGATION_STATUSES.map((s) => <button key={s} type="button" role="radio" aria-checked={e.status === s} aria-pressed={e.status === s} onClick={() => set(n, { status: s })}>{s}</button>)}
+                    {INVESTIGATION_STATUSES.map((s) => <button key={s} type="button" role="radio" aria-checked={e.status === s} onClick={() => set(n, { status: s })}>{s}</button>)}
                   </div>
                 )}
               </div>
@@ -101,12 +103,14 @@ function Investigations({ sessionId, module, rec, onSaved }: { sessionId: string
 
 function Assessment({ sessionId, rec, onSaved, canSave }: { sessionId: string; rec: Rec<Record<string, unknown>> | null; onSaved: () => void; canSave: boolean }) {
   const [v, setV] = useState<Record<string, unknown>>(rec?.data ?? {});
+  const [draftId, setDraftId] = useState<string | null>(null);
+  const settings = useAppSettings();
   return (
     <RecordCard id="assessment" title="Assessment and diagnosis" icon={<Stethoscope className="size-5" />} saved={savedOf(rec)}
-      onSave={async () => { await save(sessionId, "assessment", v); onSaved(); }} canSave={canSave}
+      onSave={async () => { await save(sessionId, "assessment", v, draftId ? { ai_draft_id: draftId } : undefined); onSaved(); }} canSave={canSave}
       readOnlyNote="A surgeon or admin records the assessment."
-      actions={canSave ? <AiDraftButton sessionId={sessionId} onDraft={(d) => setV({ ...v, ...d, ai_assisted: true })} /> : undefined}>
-      {v.ai_assisted === true && <p className="ai-note">Contains text drafted by AI. Read and edit every line before saving; the clinician is responsible for the assessment.</p>}
+      actions={canSave ? <AiDraftButton sessionId={sessionId} onDraft={(d, id) => { setV({ ...v, ...d, ai_assisted: true }); setDraftId(id); }} /> : undefined}>
+      {v.ai_assisted === true && <p className="ai-note"><b>{aiLabel(settings?.mode ?? "research")}.</b> Read and edit every line before saving. The clinician is responsible for the assessment.</p>}
       <FieldForm fields={ASSESSMENT_FIELDS.filter((f) => f.key !== "ai_assisted")} value={v} onChange={setV} idPrefix="as" disabled={!canSave} columns={1} />
     </RecordCard>
   );
@@ -162,6 +166,7 @@ function Notes({ sessionId, notes, onSaved, myEmail, isAdmin }: { sessionId: str
   }
   return (
     <RecordCard id="notes" title="Clinical notes and records" icon={<NotebookPen className="size-5" />} actions={<span className="value-pill">{notes.length} notes</span>}>
+      <div className="flex justify-end"><DictationLanguagePicker /></div>
       <RecordUpload sessionId={sessionId} onText={(t, src) => { setText((cur) => [cur, t].filter(Boolean).join("\n\n")); setSource(src); }} />
       <div>
         <div className="flex items-end justify-between gap-2"><label className="label" htmlFor="note-text">New note</label><DictateButton label="New note" onText={(t) => setText((cur) => [cur, t].filter(Boolean).join(" "))} /></div>

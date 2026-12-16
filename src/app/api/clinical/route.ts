@@ -34,7 +34,7 @@ export const GET = handle(async (req: Request) => {
 });
 
 export const POST = handle(async (req: Request) => {
-  const b = await readJson<{ kind: RecordKind; subject_id?: string; session_id?: string; data: unknown }>(req);
+  const b = await readJson<{ kind: RecordKind; subject_id?: string; session_id?: string; data: unknown; ai_draft_id?: string }>(req);
   if (!RECORD_KINDS.includes(b.kind)) throw new HttpError(400, "Unknown record type");
   // Recommendations are a clinical decision: surgeons and admins only.
   const user = await requireUser(req, b.kind === "recommendations" || b.kind === "assessment" ? ["admin", "surgeon"] : ["admin", "surgeon", "staff"]);
@@ -42,12 +42,12 @@ export const POST = handle(async (req: Request) => {
   const db = env().DB;
   let subjectId: string | null = null;
   let sessionId: string | null = null;
-  let module: ModuleId | null = null;
+  let moduleId: ModuleId | null = null;
   if (b.session_id) {
     const s = await db.prepare("SELECT s.id, s.subject_id, s.module FROM sessions s JOIN subjects p ON p.id = s.subject_id WHERE s.id = ? AND p.deleted_at IS NULL")
       .bind(b.session_id).first<{ id: string; subject_id: string; module: ModuleId }>();
     if (!s) throw new HttpError(404, "Session not found");
-    sessionId = s.id; subjectId = s.subject_id; module = s.module;
+    sessionId = s.id; subjectId = s.subject_id; moduleId = s.module;
   } else if (b.subject_id) {
     const p = await db.prepare("SELECT id FROM subjects WHERE id = ? AND deleted_at IS NULL").bind(b.subject_id).first<{ id: string }>();
     if (!p) throw new HttpError(404, "Subject not found");
@@ -56,10 +56,14 @@ export const POST = handle(async (req: Request) => {
   if (!subjectId) throw new HttpError(400, "Give a subject or a session");
   if (KIND_SCOPE[b.kind] === "session" && !sessionId) throw new HttpError(400, "This record belongs to a session");
   let data: unknown;
-  try { data = cleanRecord(b.kind, b.data, module); } catch (e) { throw new HttpError(400, (e as Error).message); }
+  try { data = cleanRecord(b.kind, b.data, moduleId); } catch (e) { throw new HttpError(400, (e as Error).message); }
   const id = newId("CR", 10);
   await db.prepare("INSERT INTO clinical_records (id, subject_id, session_id, kind, data_json, created_by) VALUES (?,?,?,?,?,?)")
     .bind(id, subjectId, sessionId, b.kind, JSON.stringify(data), user.email).run();
+  if (b.kind === "assessment" && typeof b.ai_draft_id === "string" && sessionId) {
+    // Links the AI draft to the clinician's version that was saved from it (for the validation export).
+    await db.prepare("UPDATE ai_drafts SET accepted_record_id = ? WHERE id = ? AND session_id = ? AND accepted_record_id IS NULL").bind(id, b.ai_draft_id, sessionId).run();
+  }
   await audit(user.email, `record_${b.kind}`, sessionId ? "session" : "subject", sessionId ?? subjectId, { record: id });
   return Response.json({ id }, { status: 201 });
 });
