@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { GitCompare, LineChart, ShieldCheck } from "lucide-react";
+import { GitCompare, ImageUp, LineChart, ShieldCheck } from "lucide-react";
 import { ModuleIcon } from "@/components/graphics";
 import { api } from "@/lib/client/api";
-import { MODULES, MODULE_BY_ID } from "@/lib/modules/registry";
+import { MODULES, MODULE_BY_ID, TIMEPOINTS } from "@/lib/modules/registry";
 import type { ModuleId } from "@/lib/types";
 import { IconTile, PageHero, StatTile } from "@/components/ui";
 import { formatDate } from "@/lib/dates";
@@ -14,8 +14,6 @@ import { CaseHistoryCard, MonitoringCard, useSubjectClinical } from "@/component
 
 interface Subject { id: string; age_years: number | null; sex: string; ancestry_region: string | null; family_origin_region: string | null; skin_tone: string | null; previous_surgery: string | null; trauma: string | null; medical_history: string | null; consent_photography: number; consent_research: number; consent_publication: number; consent_at: string | null; retention_until: string | null }
 interface Session { id: string; module: ModuleId; timepoint: string; days_from_surgery: number | null; procedure: string | null; created_at: string; image_count: number }
-
-const TIMEPOINTS = ["pre", "pod1", "pod3", "pod7", "pod14", "m1", "m3", "m6", "m12"];
 
 export default function SubjectPage() {
   const { id } = useParams<{ id: string }>();
@@ -45,6 +43,7 @@ export default function SubjectPage() {
         actions={<>
           <Link href={`/subjects/${id}/tracking`} className="btn-on-dark"><LineChart className="size-4" aria-hidden /> Tracking</Link>
           <Link href={`/subjects/${id}/compare`} className="btn-ghost-dark"><GitCompare className="size-4" aria-hidden /> Compare timepoints</Link>
+          <Link href={`/subjects/${id}/import`} className="btn-ghost-dark"><ImageUp className="size-4" aria-hidden /> Import earlier photos</Link>
         </>}
       />
       <div className="grid grid-cols-3 gap-2 sm:gap-3">

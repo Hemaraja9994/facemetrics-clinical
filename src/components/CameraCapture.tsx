@@ -1,12 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { computeImageStats, evaluateQuality, type NormLm } from "@/lib/quality/gates";
 import type { Landmark, QualityReport, ViewId } from "@/lib/types";
 import { blendshapeMap, getImageLandmarker, getVideoLandmarker } from "@/lib/client/mediapipe";
 import { meshToLandmarks, MODEL_VERSION } from "@/lib/landmarks/fromMesh";
 import { VIEW_LABELS } from "@/lib/modules/registry";
-import { AlertTriangle, Check, SwitchCamera } from "lucide-react";
+import { Camera, SwitchCamera } from "lucide-react";
+import { QualityChecklist, QualityMeter } from "@/components/QualityChecklist";
+
+const CAMERA_KEY = "fm.camera";
+const noSubscribe = () => () => {};
 
 export interface CaptureResult {
   blob: Blob;
@@ -33,6 +37,13 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const statsCanvas = useRef<HTMLCanvasElement | null>(null);
   const [facing, setFacing] = useState<"environment" | "user">("environment");
+  // A chosen camera (for example a DSLR through its maker's webcam utility or an HDMI capture card).
+  // "" means the device's own camera, chosen by facing direction. Remembered on this device.
+  // null until the remembered choice has been read, so the camera starts once, with the right input.
+  const stored = useSyncExternalStore(noSubscribe, () => localStorage.getItem(CAMERA_KEY) ?? "", () => null);
+  const [chosen, setDeviceId] = useState<string | null>(null);
+  const deviceId = chosen ?? stored;
+  const [devices, setDevices] = useState<{ id: string; label: string }[]>([]);
   const [report, setReport] = useState<QualityReport | null>(null);
   const [status, setStatus] = useState("Starting camera…");
   const [busy, setBusy] = useState(false);
@@ -42,15 +53,27 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
 
   // Start camera
   useEffect(() => {
+    if (deviceId === null) return;
     let stream: MediaStream | null = null;
     let cancelled = false;
     (async () => {
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        const open = (id: string) => navigator.mediaDevices.getUserMedia({
+          // A chosen camera is asked for its highest resolution; the device's own camera for full HD.
+          video: id ? { deviceId: { exact: id }, width: { ideal: 3840 }, height: { ideal: 2160 } } : { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } },
           audio: false,
         });
-        if (cancelled) return;
+        try {
+          stream = await open(deviceId);
+        } catch (e) {
+          if (!deviceId) throw e;
+          // The remembered camera is unplugged or busy: fall back to the device's own camera.
+          localStorage.removeItem(CAMERA_KEY);
+          setDeviceId("");
+          return;
+        }
+        if (cancelled) { stream.getTracks().forEach((t) => t.stop()); return; }
+        void listCameras(setDevices);
         const v = videoRef.current!;
         v.srcObject = stream;
         await v.play();
@@ -62,7 +85,24 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
       }
     })();
     return () => { cancelled = true; stream?.getTracks().forEach((t) => t.stop()); };
-  }, [facing]);
+  }, [facing, deviceId]);
+
+  // Notice cameras being plugged in or out (a DSLR switched on, a capture card connected).
+  useEffect(() => {
+    const md = navigator.mediaDevices;
+    if (!md?.addEventListener) return;
+    const on = () => void listCameras(setDevices);
+    md.addEventListener("devicechange", on);
+    return () => md.removeEventListener("devicechange", on);
+  }, []);
+
+  const chooseCamera = (id: string) => {
+    if (id) localStorage.setItem(CAMERA_KEY, id); else localStorage.removeItem(CAMERA_KEY);
+    setStatus("Starting camera…");
+    setReport(null);
+    setDeviceId(id);
+  };
+  const mirrored = facing === "user" && !deviceId;
 
   // Analysis loop (~8 fps)
   useEffect(() => {
@@ -121,12 +161,12 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
       await onCapture({
         blob, width: W, height: H, quality: report, landmarks, mesh: mesh ? mesh.map((q) => [q.x * W, q.y * H] as [number, number]) : null, modelVersion: MODEL_VERSION,
         overrideReason: report.passed ? null : override.trim(),
-        camera: { facingMode: settings.facingMode, width: settings.width, height: settings.height, frameRate: settings.frameRate, label: track?.label ?? null, userAgent: navigator.userAgent },
+        camera: { source: deviceId ? "live_external" : "live", facingMode: settings.facingMode, width: settings.width, height: settings.height, frameRate: settings.frameRate, label: track?.label ?? null, userAgent: navigator.userAgent },
       });
     } finally {
       setBusy(false);
     }
-  }, [report, override, view, onCapture]);
+  }, [report, override, view, onCapture, deviceId]);
 
   const failing = report?.checks.filter((c) => !c.passed && c.severity === "required") ?? [];
   const topHint = failing.find((c) => c.hint)?.hint;
@@ -134,8 +174,8 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
       <div className="relative -mx-4 -mt-2 overflow-hidden bg-black shadow-[0_12px_32px_rgba(76,60,196,0.12)] md:mx-0 md:mt-0 md:rounded-[24px]">
-        <video ref={videoRef} playsInline muted className="block w-full" style={{ transform: facing === "user" ? "scaleX(-1)" : undefined }} />
-        <canvas ref={overlayRef} className="pointer-events-none absolute inset-0 h-full w-full" style={{ transform: facing === "user" ? "scaleX(-1)" : undefined }} />
+        <video ref={videoRef} playsInline muted className="block w-full" style={{ transform: mirrored ? "scaleX(-1)" : undefined }} />
+        <canvas ref={overlayRef} className="pointer-events-none absolute inset-0 h-full w-full" style={{ transform: mirrored ? "scaleX(-1)" : undefined }} />
         <div className="absolute left-3 right-3 top-3 flex items-center justify-between rounded-full bg-[#3b1d9e]/90 px-3 py-2 text-sm text-white">
           <span className="font-semibold">{VIEW_LABELS[view]}</span>
           <span>{report ? `Quality ${report.score}%` : "…"}</span>
@@ -152,39 +192,39 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
           <button onClick={capture} disabled={busy || !report} className={`flex-1 rounded-full px-4 py-3 text-base font-semibold text-white disabled:opacity-50 ${report?.passed ? "bg-emerald-700 hover:bg-emerald-800" : "bg-[#5a5470]"}`}>
             {busy ? "Saving…" : report?.passed ? "Capture" : "Capture anyway…"}
           </button>
-          <button onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))} className="btn-secondary" title="Switch camera"><SwitchCamera className="size-4" aria-hidden /> Switch camera</button>
+          {!deviceId && <button onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))} className="btn-secondary" title="Switch camera"><SwitchCamera className="size-4" aria-hidden /> Switch camera</button>}
         </div>
-        {report && (
-          <div>
-            <div className="mb-1 flex justify-between text-xs font-semibold text-muted"><span>Quality</span><span>{report.score}%</span></div>
-            <div className="meter" aria-hidden><span style={{ width: `${Math.max(0, Math.min(100, report.score))}%` }} /></div>
-          </div>
+        {devices.length > 0 && (
+          <label className="block text-xs font-semibold text-muted">
+            <span className="mb-1 flex items-center gap-1.5"><Camera className="size-3.5" aria-hidden /> Camera</span>
+            <select className="input" value={deviceId ?? ""} onChange={(e) => chooseCamera(e.target.value)} aria-label="Camera to use">
+              <option value="">This device&apos;s camera</option>
+              {devices.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
+            </select>
+            <span className="mt-1 block font-normal">A DSLR shows here when it is connected by its maker&apos;s webcam software or an HDMI capture card.</span>
+          </label>
         )}
+        {report && <QualityMeter report={report} />}
         {showOverride && !report?.passed && (
           <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm">
             <label className="block font-medium">Reason for accepting a photo that failed quality checks (recorded in audit trail)</label>
             <input value={override} onChange={(e) => setOverride(e.target.value)} className="input mt-2" placeholder="e.g. post-op dressing prevents neutral pose" />
           </div>
         )}
-        <ul className="text-sm">
-          {(report?.checks ?? []).map((c) => (
-            <li key={c.id} className="list-row items-start">
-              <span className={`icon-tile ${c.passed ? "icon-green" : c.severity === "required" ? "icon-red" : "icon-amber"}`} aria-hidden>
-                {c.passed ? <Check className="size-4" /> : <AlertTriangle className="size-4" />}
-              </span>
-              <span className="flex-1">
-                {c.label}
-                {c.value !== undefined && <span className="ml-1 text-muted">({c.value}{c.target ? `; target ${c.target}` : ""})</span>}
-                {!c.passed && c.hint && <span className="block text-ink">{c.hint}</span>}
-                {c.passed && c.severity === "advisory" && c.hint && <span className="block text-muted">{c.hint}</span>}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <QualityChecklist report={report} />
         <p className="text-xs text-muted">Landmark detection runs on this device. Use the rear camera on a tripod at a fixed distance, with a plain background and even, diffuse lighting.</p>
       </aside>
     </div>
   );
+}
+
+/** All video inputs, with readable names. Names are only available once camera access has been granted. */
+async function listCameras(set: (d: { id: string; label: string }[]) => void) {
+  try {
+    const all = await navigator.mediaDevices.enumerateDevices();
+    const cams = all.filter((d) => d.kind === "videoinput" && d.deviceId);
+    set(cams.map((d, i) => ({ id: d.deviceId, label: d.label || `Camera ${i + 1}` })));
+  } catch { set([]); }
 }
 
 /** Face-outline guide, midline and Frankfort-horizontal reference line, plus key detected points. */

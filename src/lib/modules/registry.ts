@@ -117,3 +117,6 @@ export const VIEW_LABELS: Record<ViewId, string> = {
   right_oblique: "Right oblique (45°)", left_oblique: "Left oblique (45°)", basal: "Basal",
 };
 export const CORE_VIEWS: ViewId[] = ["frontal", "right_lateral", "left_lateral", "right_oblique", "left_oblique", "basal"];
+
+/** Session timepoints offered in the app: pre-op, post-op days, then months. */
+export const TIMEPOINTS = ["pre", "pod1", "pod3", "pod7", "pod14", "m1", "m3", "m6", "m12"];
