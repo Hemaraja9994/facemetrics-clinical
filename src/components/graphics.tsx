@@ -15,18 +15,18 @@ export function FaceMetricsMark({ size = 40, className = "" }: { size?: number; 
     <svg width={size} height={size} viewBox="0 0 40 40" className={className} aria-hidden focusable="false">
       <defs>
         <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#6c4cf1" />
-          <stop offset="1" stopColor="#3d2e9e" />
+          <stop offset="0" stopColor="#7048f0" />
+          <stop offset="1" stopColor="#3b1d9e" />
         </linearGradient>
       </defs>
       <rect width="40" height="40" rx="12" fill={`url(#${gid})`} />
       <path d="M20 7.2c-6.3 0-10.2 4.8-10.2 10.9 0 7.3 4.6 14.7 10.2 14.7s10.2-7.4 10.2-14.7C30.2 12 26.3 7.2 20 7.2Z" fill="none" stroke="#fff" strokeOpacity="0.92" strokeWidth="1.7" />
       <path d="M20 9.5v21" stroke="#fff" strokeOpacity="0.45" strokeWidth="1.1" strokeDasharray="1.4 1.9" />
       <path d="M14.6 17.4 20 23.2l5.4-5.8" fill="none" stroke="#fff" strokeOpacity="0.55" strokeWidth="1" />
-      <path d="M14.6 17.4h10.8" stroke="#ff8a96" strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M14.6 17.4h10.8" stroke="#fb923c" strokeWidth="1.6" strokeLinecap="round" />
       <circle cx="14.6" cy="17.4" r="1.75" fill="#fff" />
       <circle cx="25.4" cy="17.4" r="1.75" fill="#fff" />
-      <circle cx="20" cy="23.2" r="1.75" fill="#ff8a96" />
+      <circle cx="20" cy="23.2" r="1.75" fill="#fb923c" />
       <circle cx="20" cy="27.6" r="1.3" fill="#fff" />
     </svg>
   );
@@ -161,11 +161,11 @@ export function FaceMeshArt({ className = "" }: { className?: string }) {
         <line key={i} x1={pts[a][0]} y1={pts[a][1]} x2={pts[b][0]} y2={pts[b][1]} stroke="#fff" strokeOpacity="0.32" strokeWidth="0.9" />
       ))}
       {/* one highlighted measurement: intercanthal line and nasofrontal-style angle */}
-      <line x1={94} y1={104} x2={126} y2={104} stroke="#ff8a96" strokeWidth="2.2" strokeLinecap="round" />
-      <path d="M110 98 L96 160 M110 98 L124 160" stroke="#ffd0d6" strokeWidth="1.4" fill="none" />
-      <path d="M104.6 122.4 A25 25 0 0 0 115.4 122.4" stroke="#ffd0d6" strokeWidth="1.4" fill="none" />
+      <line x1={94} y1={104} x2={126} y2={104} stroke="#fb923c" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M110 98 L96 160 M110 98 L124 160" stroke="#fed7aa" strokeWidth="1.4" fill="none" />
+      <path d="M104.6 122.4 A25 25 0 0 0 115.4 122.4" stroke="#fed7aa" strokeWidth="1.4" fill="none" />
       {pts.map(([x, y], i) => (
-        <circle key={i} cx={x} cy={y} r={i === 14 || i === 15 || i === 16 ? 3.6 : 2.4} fill={i === 14 || i === 15 ? "#ff8a96" : "#fff"} fillOpacity={i === 14 || i === 15 ? 1 : 0.85} />
+        <circle key={i} cx={x} cy={y} r={i === 14 || i === 15 || i === 16 ? 3.6 : 2.4} fill={i === 14 || i === 15 ? "#fb923c" : "#fff"} fillOpacity={i === 14 || i === 15 ? 1 : 0.85} />
       ))}
     </svg>
   );

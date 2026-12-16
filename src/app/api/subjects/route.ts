@@ -5,7 +5,8 @@ export const GET = handle(async (req: Request) => {
   const { results } = await env().DB.prepare(
     `SELECT s.id, s.age_years, s.sex, s.ancestry_region, s.consent_photography, s.consent_research, s.retention_until, s.created_at,
             (SELECT COUNT(*) FROM sessions x WHERE x.subject_id = s.id) AS session_count,
-            (SELECT MAX(created_at) FROM sessions x WHERE x.subject_id = s.id) AS last_session
+            (SELECT MAX(created_at) FROM sessions x WHERE x.subject_id = s.id) AS last_session,
+            (SELECT GROUP_CONCAT(DISTINCT module) FROM sessions x WHERE x.subject_id = s.id) AS modules
      FROM subjects s WHERE s.deleted_at IS NULL ORDER BY s.created_at DESC LIMIT 500`).all();
   return Response.json(results);
 });

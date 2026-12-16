@@ -15,6 +15,7 @@ import { evaluate, landmarksToPointMap, scaleCalibration } from "@/lib/measure/e
 import { MODULE_BY_ID, VIEW_LABELS } from "@/lib/modules/registry";
 import type { CalibrationStatus, Landmark, MeasurementResult, ModuleId, Point, QualityReport, ReferenceRange, ViewId } from "@/lib/types";
 import { populations, rowToRange, type ReferenceRow } from "@/lib/reference/india";
+import { formatDateTime } from "@/lib/dates";
 
 interface LS { id: string; parent_id: string | null; source: string; model_version: string | null; landmarks_json: string; reason: string | null; created_by: string; created_at: string }
 interface Data {
@@ -157,7 +158,7 @@ export default function ImagePage() {
       <PageHero
         icon={<ViewGlyph view={view} className="size-8" />}
         title={<>{VIEW_LABELS[view]} · {mod.name}</>}
-        subtitle={<>Subject <Link className="font-semibold underline" href={`/subjects/${d.image.subject_id}`}>{d.image.subject_id}</Link> · session <Link className="font-semibold underline" href={`/sessions/${d.image.session_id}`}>{d.image.session_id}</Link> · {d.image.timepoint} · captured {d.image.captured_at}</>}
+        subtitle={<>Subject <Link className="font-semibold underline" href={`/subjects/${d.image.subject_id}`}>{d.image.subject_id}</Link> · session <Link className="font-semibold underline" href={`/sessions/${d.image.session_id}`}>{d.image.session_id}</Link> · {d.image.timepoint} · captured {formatDateTime(d.image.captured_at)}</>}
         actions={<>
           <button className="btn-on-dark" onClick={exportCsv}><FileSpreadsheet className="size-4" aria-hidden /> CSV</button>
           <button className="btn-on-dark" onClick={exportAnnotated}><Download className="size-4" aria-hidden /> Annotated image</button>
@@ -189,6 +190,7 @@ export default function ImagePage() {
               <button type="button" aria-pressed={labels} onClick={() => setLabels(!labels)}>Labels</button>
             </div>
           </div>
+          <p className="hidden text-[11px] text-muted md:block">Fine correction: click a point, then use the arrow keys (Shift for 10 px). Press ] or [ to step between landmarks.</p>
           {activeM && <p className="text-xs text-brand-deep">Showing on the photo: <b>{preview.find((m) => m.id === activeM)?.name}</b>. Tap it again in the list to hide.</p>}
         </div>
 
@@ -237,7 +239,7 @@ export default function ImagePage() {
             <button className="btn-primary w-full" onClick={save}>{dirty ? "Save corrected landmarks & measurements" : "Save measurements"}</button>
             {msg && <p className="text-xs text-ink">{msg}</p>}
             <details className="text-xs text-muted"><summary>Landmark versions ({d.landmarkSets.length})</summary>
-              <ul className="mt-1 space-y-1">{d.landmarkSets.map((s) => <li key={s.id}>{s.created_at} · {s.source} · {s.created_by}{s.reason ? ` · “${s.reason}”` : ""}</li>)}</ul>
+              <ul className="mt-1 space-y-1">{d.landmarkSets.map((s) => <li key={s.id}>{formatDateTime(s.created_at)} · {s.source} · {s.created_by}{s.reason ? ` · “${s.reason}”` : ""}</li>)}</ul>
             </details>
           </div>
 

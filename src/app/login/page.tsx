@@ -45,7 +45,7 @@ export default function Login() {
   }
 
   return (
-    <div className="login-stage">
+    <main className="login-stage">
       <div className="login-card">
         <aside className="login-art" aria-hidden>
           <div className="relative z-10 flex items-center gap-3">
@@ -105,6 +105,6 @@ export default function Login() {
       </div>
       <p className="relative z-10 mt-6 max-w-md text-center text-xs font-semibold text-brand-deep">{TEAM_LINE}</p>
       <p className="relative z-10 mt-1 max-w-md text-center text-xs text-muted">Quantitative documentation for clinician interpretation. Not a diagnostic device. Millimetre values are shown only for calibrated images.</p>
-    </div>
+    </main>
   );
 }

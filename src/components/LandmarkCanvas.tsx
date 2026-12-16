@@ -8,7 +8,7 @@ export const POINT_COLOURS = { good: "#16a34a", check: "#d97706", low: "#dc2626"
 
 const colour = (l: Landmark) => (l.source !== "auto" ? POINT_COLOURS.clinician : l.confidence < 0.6 ? POINT_COLOURS.low : l.confidence < 0.8 ? POINT_COLOURS.check : POINT_COLOURS.good);
 
-const ACTIVE = "#ff6f8a";
+const ACTIVE = "#f97316";
 
 /**
  * Image with an SVG landmark overlay. The SVG uses the image's pixel
@@ -39,13 +39,36 @@ export default function LandmarkCanvas(props: {
     return { x: Math.max(0, Math.min(width, p.x)), y: Math.max(0, Math.min(height, p.y)) };
   };
 
+  // Keyboard: arrows nudge the selected landmark by one image pixel (Shift: ten); [ and ] step between landmarks.
+  const onKey = (e: React.KeyboardEvent<SVGSVGElement>) => {
+    if (!editable || placing) return;
+    if (e.key === "[" || e.key === "]") {
+      if (!landmarks.length) return;
+      const i = landmarks.findIndex((l) => l.id === selected);
+      const n = e.key === "]" ? (i + 1) % landmarks.length : (i <= 0 ? landmarks.length - 1 : i - 1);
+      onSelect?.(landmarks[n].id);
+      e.preventDefault();
+      return;
+    }
+    const step = e.shiftKey ? 10 : 1;
+    const d = ({ ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] } as Record<string, [number, number]>)[e.key];
+    const l = selected ? byId.get(selected) : undefined;
+    if (!d || !l || !onMove) return;
+    e.preventDefault();
+    onMove(l.id, { x: Math.max(0, Math.min(width, l.x + d[0])), y: Math.max(0, Math.min(height, l.y + d[1])) });
+  };
+  const sel = selected ? byId.get(selected) : undefined;
+
   // Draw inactive constructions first so the selected one sits on top.
   const drawn = measurements
     .filter((m) => showLines || m.id === activeMeasurement)
     .sort((a, b) => Number(a.id === activeMeasurement) - Number(b.id === activeMeasurement));
 
   return (
-    <svg ref={svgRef} viewBox={`0 0 ${width} ${height}`} className={`block h-auto w-full touch-none select-none rounded-[20px] bg-[#0f0c1f] shadow-[0_12px_32px_rgba(76,60,196,0.12)] ${placing ? "cursor-crosshair" : ""} ${className}`}
+    <>
+    <svg ref={svgRef} tabIndex={editable ? 0 : undefined} role={editable ? "application" : "img"} onKeyDown={onKey}
+      aria-label={editable ? "Landmark editor. Drag a point, or press ] and [ to choose a landmark and the arrow keys to move it; hold Shift to move faster." : "Photograph with landmarks"}
+      viewBox={`0 0 ${width} ${height}`} className={`block h-auto w-full touch-none select-none rounded-[20px] bg-[#0f0c1f] shadow-[0_12px_32px_rgba(76,60,196,0.12)] ${placing ? "cursor-crosshair" : ""} ${className}`}
       onPointerDown={(e) => { if (placing && onPlace) onPlace(toImg(e)); }}
       onPointerMove={(e) => { if (drag && onMove) onMove(drag, toImg(e)); }}
       onPointerUp={() => setDrag(null)} onPointerLeave={() => setDrag(null)}>
@@ -67,6 +90,8 @@ export default function LandmarkCanvas(props: {
         </g>
       ))}
     </svg>
+    {editable && <p className="sr-only" aria-live="polite">{sel ? `${sel.abbreviation}${sel.side !== "midline" ? ` ${sel.side}` : ""} selected at ${Math.round(sel.x)}, ${Math.round(sel.y)}` : ""}</p>}
+    </>
   );
 }
 
@@ -87,7 +112,7 @@ function Construction({ m, pts, r, active }: { m: MeasurementResult; pts: Landma
   const label = active ? valueText(m) : "";
   const line = (a: Point, b: Point, key: string) => <line key={key} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={stroke} strokeWidth={sw} strokeDasharray={dash} strokeLinecap="round" />;
   const tag = (x: number, y: number) => label ? (
-    <text x={x} y={y} fontSize={font} fontWeight={700} fill="#fff" stroke="#2b2170" strokeWidth={r * 0.7} paintOrder="stroke" textAnchor="middle" dominantBaseline="middle">{label}</text>
+    <text x={x} y={y} fontSize={font} fontWeight={700} fill="#fff" stroke="#2a1470" strokeWidth={r * 0.7} paintOrder="stroke" textAnchor="middle" dominantBaseline="middle">{label}</text>
   ) : null;
 
   if (m.kind === "angle" && pts.length === 3) {

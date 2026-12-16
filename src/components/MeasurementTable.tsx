@@ -63,8 +63,8 @@ export default function MeasurementTable({ results, sex, extraRefs = [], populat
       {/* Narrow spaces (phones, side columns): one card per measurement */}
       <div className="grid gap-2 @3xl:hidden">
         {rows.map(({ r, refs, needsCal, conf, gaugeRef }) => (
-          <button key={r.id} type="button" className="m-card" aria-pressed={activeId === r.id} onClick={() => toggle(r.id)}>
-            <div className="flex items-start justify-between gap-3">
+          <div key={r.id} className="m-card" data-active={activeId === r.id} onClick={() => toggle(r.id)}>
+            <button type="button" aria-pressed={activeId === r.id} onClick={(e) => { e.stopPropagation(); toggle(r.id); }} className="flex w-full items-start justify-between gap-3 rounded-lg text-left">
               <div className="min-w-0">
                 <div className="font-semibold leading-snug text-ink">{r.name}</div>
                 <div className="mt-0.5 text-[11px] text-muted">{SIDE_TEXT[r.side] ?? r.side} · {r.formula}</div>
@@ -73,7 +73,7 @@ export default function MeasurementTable({ results, sex, extraRefs = [], populat
                 <span className="value-pill text-[0.8rem]">{formatValue(r)}</span>
                 <span className={`value-pill ${conf}`} title="Confidence">conf {r.confidence.toFixed(2)}</span>
               </div>
-            </div>
+            </button>
             {gaugeRef && (
               <div className="mt-2.5">
                 <RefGauge value={r.value!} mean={gaugeRef.mean!} sd={gaugeRef.sd!} />
@@ -83,7 +83,7 @@ export default function MeasurementTable({ results, sex, extraRefs = [], populat
             {!gaugeRef && refs.length > 0 && <div className="mt-2 text-[11px] text-muted">Indian reference (descriptive): {refText(refs[0], r)}</div>}
             {needsCal && <div className="mt-2 text-[11px] text-muted">Reference available after calibration</div>}
             {r.flags.length > 0 && <div className="mt-2 flex flex-wrap gap-1">{r.flags.map((f) => <span key={f} className="value-pill conf-mid">{flagText(f)}</span>)}</div>}
-          </button>
+          </div>
         ))}
       </div>
 

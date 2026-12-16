@@ -12,8 +12,8 @@ export default function manifest(): MetadataRoute.Manifest {
     // On Windows/macOS installed apps, let our own title bar sit in the window frame
     display_override: ["window-controls-overlay", "standalone"],
     orientation: "any",
-    background_color: "#f6f2fb",
-    theme_color: "#5B4FD6",
+    background_color: "#ffffff",
+    theme_color: "#5b30d9",
     categories: ["medical", "productivity"],
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },

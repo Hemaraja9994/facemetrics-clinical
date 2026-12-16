@@ -10,6 +10,7 @@ import { REGION_LABELS, regionChanges, regionPolygons, type RegionChange } from 
 import type { Point } from "@/lib/types";
 import type { Landmark, MeasurementResult, ModuleId, ViewId } from "@/lib/types";
 import { PageHero } from "@/components/ui";
+import { formatDate } from "@/lib/dates";
 
 interface ImgRow { id: string; view: ViewId; captured_at: string; sessionId: string; timepoint: string; module: ModuleId }
 interface ImgData { image: { id: string; width: number; height: number; view: ViewId; timepoint: string }; landmarkSets: { landmarks_json: string; mesh_json: string | null }[]; measurementSet: { results_json: string } | null }
@@ -59,12 +60,12 @@ export default function ComparePage() {
       <PageHero title={<>Serial comparison · <Link className="font-mono underline" href={`/subjects/${id}`}>{id}</Link></>} />
       {err && <p className="text-red-700">{err}</p>}
       <div className="card grid gap-3 sm:grid-cols-2">
-        <div><label className="label">Baseline</label>
-          <select className="input" value={aId} onChange={(e) => { setAId(e.target.value); setBId(""); }}><option value="">—</option>
-            {options().map((r) => <option key={r.id} value={r.id}>{r.timepoint} · {VIEW_LABELS[r.view]} · {r.captured_at.slice(0, 10)}</option>)}</select></div>
-        <div><label className="label">Follow-up (same view)</label>
-          <select className="input" value={bId} onChange={(e) => setBId(e.target.value)} disabled={!aRow}><option value="">—</option>
-            {options(aId, aRow?.view).map((r) => <option key={r.id} value={r.id}>{r.timepoint} · {r.captured_at.slice(0, 10)}</option>)}</select></div>
+        <div><label className="label" htmlFor="cmp-a">Baseline</label>
+          <select id="cmp-a" className="input" value={aId} onChange={(e) => { setAId(e.target.value); setBId(""); }}><option value="">—</option>
+            {options().map((r) => <option key={r.id} value={r.id}>{r.timepoint} · {VIEW_LABELS[r.view]} · {formatDate(r.captured_at)}</option>)}</select></div>
+        <div><label className="label" htmlFor="cmp-b">Follow-up (same view)</label>
+          <select id="cmp-b" className="input" value={bId} onChange={(e) => setBId(e.target.value)} disabled={!aRow}><option value="">—</option>
+            {options(aId, aRow?.view).map((r) => <option key={r.id} value={r.id}>{r.timepoint} · {formatDate(r.captured_at)}</option>)}</select></div>
       </div>
 
       {A && B && (

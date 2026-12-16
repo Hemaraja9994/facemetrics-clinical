@@ -111,6 +111,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <CrumbContext.Provider value={setCrumbs}>
+      <a href="#main" className="skip-link">Skip to main content</a>
       {/* Shown only when installed on Windows/desktop with the window-controls overlay: fills the window's own title strip. */}
       <div className="wco-strip" aria-hidden>
         <FaceMetricsMark size={20} />
@@ -184,7 +185,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </header>
 
-          <main className="main-content">{children}</main>
+          <main id="main" tabIndex={-1} className="main-content">{children}</main>
 
           <footer className="app-footer text-center text-xs text-muted">
             <p className="font-semibold text-brand-deep">{TEAM_LINE}</p>

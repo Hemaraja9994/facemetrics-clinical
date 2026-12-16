@@ -9,6 +9,7 @@ import type { MeasurementResult, ModuleId, ViewId } from "@/lib/types";
 import { formatValue } from "@/components/MeasurementTable";
 import { PageHero } from "@/components/ui";
 import { ModuleIcon, ViewGlyph } from "@/components/graphics";
+import { formatDateTime } from "@/lib/dates";
 
 interface Img { id: string; view: ViewId; captured_at: string; quality_passed: number; override_reason: string | null }
 interface Finding { key: string; value: string | null; entered_by: string; created_at: string }
@@ -44,6 +45,8 @@ export default function SessionPage() {
         actions={<a className="btn-on-dark" href={`/api/sessions/${id}/export`}>Export JSON</a>}
       />
       {mod.status !== "active" && <p className="rounded-2xl bg-amber-50 p-3 text-sm text-amber-900">This module is in <b>{mod.status}</b> status: photographs and findings are recorded, but only some measurements are automated.</p>}
+
+      <CaptureProgress sessionId={id} views={mod.views} captured={new Set(d.images.map((i) => i.view))} />
 
       <section className="card">
         <h2 className="h2 mb-3">Standard views</h2>
@@ -86,16 +89,17 @@ export default function SessionPage() {
 
 function FindingField({ def, current, onSave }: { def: { key: string; label: string; type: string; options?: string[] }; current?: Finding; onSave: (v: string) => Promise<void> }) {
   const [v, setV] = useState(current?.value ?? "");
+  const fid = `finding-${def.key}`;
   return (
     <div>
-      <label className="label">{def.label}</label>
+      <label className="label" htmlFor={fid}>{def.label}</label>
       <div className="flex gap-2">
-        {def.type === "select" ? <select className="input" value={v} onChange={(e) => setV(e.target.value)}><option value="">—</option>{def.options!.map((o) => <option key={o}>{o}</option>)}</select>
-          : def.type === "boolean" ? <select className="input" value={v} onChange={(e) => setV(e.target.value)}><option value="">—</option><option>yes</option><option>no</option></select>
-          : <input className="input" value={v} onChange={(e) => setV(e.target.value)} />}
+        {def.type === "select" ? <select id={fid} className="input" value={v} onChange={(e) => setV(e.target.value)}><option value="">—</option>{def.options!.map((o) => <option key={o}>{o}</option>)}</select>
+          : def.type === "boolean" ? <select id={fid} className="input" value={v} onChange={(e) => setV(e.target.value)}><option value="">—</option><option>yes</option><option>no</option></select>
+          : <input id={fid} className="input" value={v} onChange={(e) => setV(e.target.value)} />}
         <button type="button" className="btn-secondary" disabled={v === (current?.value ?? "")} onClick={() => onSave(v)}>Save</button>
       </div>
-      {current && <p className="mt-1 text-xs text-muted">by {current.entered_by}, {current.created_at}</p>}
+      {current && <p className="mt-1 text-xs text-muted">by {current.entered_by}, {formatDateTime(current.created_at)}</p>}
     </div>
   );
 }
@@ -117,6 +121,27 @@ function BilateralSummary({ images, measurements }: { images: Img[]; measurement
           return (<tr key={r.id}><td>{r.name.replace(/ R( |$)/, " ")}</td><td className="font-mono"><span className="value-pill">{formatValue(r)}</span></td><td className="font-mono"><span className="value-pill">{formatValue(l)}</span></td>
             <td className="font-mono">{a.basis === b.basis ? (a.v - b.v).toFixed(3) : "different basis"}</td></tr>);
         })}</tbody></table>
+    </section>
+  );
+}
+
+function CaptureProgress({ sessionId, views, captured }: { sessionId: string; views: ViewId[]; captured: Set<ViewId> }) {
+  const done = views.filter((v) => captured.has(v)).length;
+  const next = views.find((v) => !captured.has(v));
+  const pct = views.length ? Math.round((done / views.length) * 100) : 0;
+  return (
+    <section className="card flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" aria-label="Capture progress">
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="h2">Capture progress</h2>
+          <span className="text-sm font-semibold text-ink">{done} of {views.length} views</span>
+        </div>
+        <div className="progress-track mt-2" role="progressbar" aria-valuemin={0} aria-valuemax={views.length} aria-valuenow={done} aria-label={`${done} of ${views.length} views captured`}>
+          <span className="progress-fill" style={{ width: `${pct}%` }} />
+        </div>
+        <p className="mt-1.5 text-xs text-muted">{next ? <>Next: <b className="text-ink">{VIEW_LABELS[next]}</b></> : "All standard views captured."}</p>
+      </div>
+      {next && <Link className="btn-accent shrink-0" href={`/sessions/${sessionId}/capture/${next}`}><ViewGlyph view={next} className="size-5" />Capture next view</Link>}
     </section>
   );
 }

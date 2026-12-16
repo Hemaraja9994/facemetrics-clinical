@@ -8,6 +8,7 @@ import { MODULES, MODULE_BY_ID } from "@/lib/modules/registry";
 import { ModuleIcon } from "@/components/graphics";
 import type { ModuleId } from "@/lib/types";
 import { ActionLink, PageHero, StatTile } from "@/components/ui";
+import { formatDate, formatDateTime } from "@/lib/dates";
 
 interface SessionRow { id: string; subject_id: string; module: ModuleId; timepoint: string; created_at: string; image_count: number }
 interface Me { email: string; displayName: string | null; role: string }
@@ -23,7 +24,7 @@ export default function Dashboard() {
 
   const name = me?.displayName || me?.email || "";
   const photos = sessions ? sessions.reduce((sum, session) => sum + session.image_count, 0) : null;
-  const latest = sessions && sessions.length ? sessions[0].created_at.slice(0, 10) : "—";
+  const latest = sessions && sessions.length ? formatDate(sessions[0].created_at) : "—";
 
   return (
     <div className="space-y-5">
@@ -76,7 +77,7 @@ export default function Dashboard() {
                 </div>
                 <div className="text-right">
                   <div className="value-pill">{session.image_count}</div>
-                  <div className="mt-1 text-[11px] font-medium text-muted">{session.created_at.slice(0, 10)}</div>
+                  <div className="mt-1 text-[11px] font-medium text-muted">{formatDateTime(session.created_at)}</div>
                 </div>
               </div>
             ))}
