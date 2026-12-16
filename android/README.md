@@ -9,7 +9,7 @@ A TWA opens the deployed PWA full-screen inside Chrome, so camera, WebGL and the
 1. Deploy to Cloudflare and note the HTTPS URL (e.g. `https://facemetrics.example.org`).
 2. Install Bubblewrap: `npm i -g @bubblewrap/cli`
 3. `bubblewrap init --manifest https://facemetrics.example.org/manifest.webmanifest`
-   - Package id: `org.yenepoya.facemetrics` (placeholder – confirm)
+   - Package id: `org.facemetrics.clinical` (placeholder – confirm)
    - Splash/theme colour: `#115e59`
 4. `bubblewrap build` → produces `app-release-bundle.aab` and a signing key. **Keep the keystore safe**; losing it blocks future updates.
 5. Digital Asset Links: copy the SHA-256 fingerprint printed by Bubblewrap into `public/.well-known/assetlinks.json` (template in this folder), redeploy, and verify with
@@ -24,7 +24,7 @@ Use when native features are needed later (e.g. Camera2 manual focus/exposure lo
 
 ```bash
 npm i @capacitor/core @capacitor/cli @capacitor/android
-npx cap init "FaceMetrics Clinical" org.yenepoya.facemetrics --web-dir=out
+npx cap init "FaceMetrics Clinical" org.facemetrics.clinical --web-dir=out
 npx cap add android
 ```
 
@@ -32,7 +32,7 @@ This app uses server API routes, so point Capacitor at the deployed site instead
 
 ```json
 // capacitor.config.json
-{ "appId": "org.yenepoya.facemetrics", "appName": "FaceMetrics Clinical", "server": { "url": "https://facemetrics.example.org", "cleartext": false } }
+{ "appId": "org.facemetrics.clinical", "appName": "FaceMetrics Clinical", "server": { "url": "https://facemetrics.example.org", "cleartext": false } }
 ```
 
 Then add `<uses-permission android:name="android.permission.CAMERA" />` to `android/app/src/main/AndroidManifest.xml`, open in Android Studio (`npx cap open android`) and build a signed bundle.
@@ -45,7 +45,7 @@ Then add `<uses-permission android:name="android.permission.CAMERA" />` to `andr
 | Short description (80) | Standardized facial photography and measurements for surgeons. |
 | Full description | Guided clinical photography with real-time quality checks, automatic facial landmarks, calibrated anthropometric measurements, pre/post comparison and audit trail. For use by qualified clinicians. Not a diagnostic device. |
 | Category | Medical |
-| Developer / team | Dept. of ENT, Yenepoya Medical College — Dr Vijayalakshmi Subramaniam (Professor, ENT); technical support: Mr. Hemaraja Nayaka S |
+| Developer / team | Developed by Dr. Drishti. Dr Vijayalakshmi Subramaniam (Professor); technical support: Mr. Hemaraja Nayaka S |
 | Contact e-mail | _to be provided_ |
 | Privacy policy URL | _required by Play – to be written and hosted_ |
 | Content rating | Complete the questionnaire (medical reference, no user-generated public content) |

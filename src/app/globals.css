@@ -343,11 +343,28 @@ input[type="radio"] {
   box-shadow: 0 12px 40px rgba(61, 46, 158, 0.18);
 }
 
-.app-footer { padding-bottom: 7.5rem; }
+.app-shell {
+  display: flex;
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  flex-direction: column;
+}
+
+.app-footer { padding-bottom: 1.5rem; }
+
+@media (max-width: 767px) {
+  .app-shell {
+    /* Clears the fixed bottom nav, including the home-indicator inset. */
+    padding-bottom: calc(8.5rem + env(safe-area-inset-bottom, 0px));
+  }
+  .bottom-nav {
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+}
 
 @media (min-width: 768px) {
   .bottom-nav { display: none; }
-  .app-footer { padding-bottom: 1.5rem; }
 }
 
 .bottom-link {

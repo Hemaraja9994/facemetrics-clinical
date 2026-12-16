@@ -4,7 +4,7 @@ Standardized facial photodocumentation, quantitative anthropometric analysis, pr
 
 > Outputs are descriptive measurements for clinician interpretation. The app makes no diagnosis or treatment recommendation. Millimetre values are reported **only** when a scale reference is recorded in the photograph.
 
-**Team:** Dr Vijayalakshmi Subramaniam, Professor, Department of ENT, Yenepoya Medical College, Mangaluru · Dr. Drishti, primary clinical contact · Technical support: Mr. Hemaraja Nayaka S
+**Team:** Developed by Dr. Drishti · Dr Vijayalakshmi Subramaniam, Professor · Dr. Drishti, primary clinical contact · Technical support: Mr. Hemaraja Nayaka S
 
 ---
 
@@ -94,7 +94,7 @@ To run the real Cloudflare runtime locally: `npm run preview`.
    - Set a one-time setup code: `npx wrangler secret put SETUP_CODE` (12+ random characters).
    - Open the site → **Sign in → First-time setup**, enter the admin e-mail (must already be in `users`), the setup code and a new password.
    - Then remove the code: `npx wrangler secret delete SETUP_CODE`.
-   - Add colleagues on the **Team** page with a temporary password; they must change it at first sign-in. Admins can reset passwords and deactivate accounts there.
+   - Add colleagues on the **Team** page: enter a name (email and role optional). The app creates a username and a password to copy and share once. They sign in with that username, or with their email if one was entered. Reset password generates a new one the same way. Admins can also deactivate accounts there.
    - Passwords are stored as salted PBKDF2-SHA256 hashes; sessions last 12 hours (HttpOnly, Secure cookie); 5 wrong attempts lock the account for 15 minutes; all sign-ins are in the audit log.
    - Optional: to use Cloudflare Access instead, set `AUTH_MODE` = `"access"`. Keep `ALLOW_DEV_AUTH` = `"false"` in production.
 7. Optional: custom domain (Workers → your worker → Settings → Domains).

@@ -46,8 +46,8 @@ export default function Login() {
           <div className="relative z-10 flex items-center gap-3">
             <span className="brand-mark" aria-hidden><ScanFace className="size-5" /></span>
             <div>
-              <p className="text-sm font-semibold">Department of ENT</p>
-              <p className="text-xs font-medium text-white/90">Yenepoya Medical College, Mangaluru</p>
+              <p className="text-sm font-semibold">FaceMetrics</p>
+              <p className="text-xs font-medium text-white/90">Developed by Dr. Drishti</p>
             </div>
           </div>
           <WaveDivider />
@@ -58,8 +58,8 @@ export default function Login() {
             <h2 className="mt-1 text-base font-semibold text-brand-deep">{mode === "login" ? "Sign in" : "First-time setup"}</h2>
           </div>
           <form onSubmit={submit} className="space-y-3">
-            <div><label className="label" htmlFor="email">Email</label>
-              <input id="email" className="input" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+            <div><label className="label" htmlFor="email">{mode === "login" ? "Email or username" : "Email"}</label>
+              <input id="email" className="input" type={mode === "login" ? "text" : "email"} autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
             {mode === "setup" && (
               <div><label className="label" htmlFor="code">Setup code</label>
                 <input id="code" className="input" autoComplete="off" required value={code} onChange={(e) => setCode(e.target.value)} /></div>
