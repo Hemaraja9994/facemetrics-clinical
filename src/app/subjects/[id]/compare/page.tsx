@@ -11,6 +11,8 @@ import type { Point } from "@/lib/types";
 import type { Landmark, MeasurementResult, ModuleId, ViewId } from "@/lib/types";
 import { PageHero } from "@/components/ui";
 import { formatDate } from "@/lib/dates";
+import BeforeAfter, { alignMatrix, type BAMode } from "@/components/compare/BeforeAfter";
+import { useSearchParams } from "next/navigation";
 
 interface ImgRow { id: string; view: ViewId; captured_at: string; sessionId: string; timepoint: string; module: ModuleId }
 interface ImgData { image: { id: string; width: number; height: number; view: ViewId; timepoint: string }; landmarkSets: { landmarks_json: string; mesh_json: string | null }[]; measurementSet: { results_json: string } | null }
@@ -18,11 +20,12 @@ interface ImgData { image: { id: string; width: number; height: number; view: Vi
 export default function ComparePage() {
   const { id } = useParams<{ id: string }>();
   const [rows, setRows] = useState<ImgRow[]>([]);
-  const [aId, setAId] = useState(""); const [bId, setBId] = useState("");
+  const sp = useSearchParams();
+  const [aId, setAId] = useState(sp.get("a") ?? ""); const [bId, setBId] = useState(sp.get("b") ?? "");
+  const [mode, setMode] = useState<BAMode>("side");
   const [loaded, setLoaded] = useState<Record<string, ImgData>>({});
   const A = aId ? loaded[aId] ?? null : null;
   const B = bId ? loaded[bId] ?? null : null;
-  const [opacity, setOpacity] = useState(0.5);
   const [err, setErr] = useState("");
 
   useEffect(() => {
@@ -52,8 +55,7 @@ export default function ComparePage() {
   const [regions, setRegions] = useState<RegionChange[]>([]);
   const deltas = A?.measurementSet && B?.measurementSet ? measurementDeltas(JSON.parse(A.measurementSet.results_json) as MeasurementResult[], JSON.parse(B.measurementSet.results_json) as MeasurementResult[]) : [];
 
-  const t = reg?.transform;
-  const matrix = t ? `matrix(${t.s * Math.cos(t.theta)} ${t.s * Math.sin(t.theta)} ${-t.s * Math.sin(t.theta)} ${t.s * Math.cos(t.theta)} ${t.tx} ${t.ty})` : undefined;
+  const matrix = alignMatrix(reg);
 
   return (
     <div className="space-y-4">
@@ -74,25 +76,27 @@ export default function ComparePage() {
             {reg ? <>Registration on {reg.usedPoints.join(", ")}: residual {(reg.residualNorm * 100).toFixed(1)}% of intercanthal distance, scale {reg.scale.toFixed(3)}, rotation {reg.rotationDeg.toFixed(1)}°. {reg.acceptable ? "Alignment acceptable." : "Poor alignment – pose or expression differ; interpret changes with caution."}</>
               : "Not enough shared stable landmarks to register these images."}
           </div>
-          <div className="grid gap-4 lg:grid-cols-2">
-            <div className="card">
-              <div className="mb-2 flex items-center gap-3 text-sm"><span className="font-semibold">Overlay (follow-up aligned to baseline)</span>
-                <input type="range" min={0} max={1} step={0.05} value={opacity} onChange={(e) => setOpacity(Number(e.target.value))} /><span>{Math.round(opacity * 100)}% follow-up</span></div>
-              <svg viewBox={`0 0 ${A.image.width} ${A.image.height}`} className="w-full rounded-[20px] bg-black">
-                <image href={imageUrl(A.image.id)} width={A.image.width} height={A.image.height} />
-                {matrix && <image href={imageUrl(B.image.id)} width={B.image.width} height={B.image.height} transform={matrix} opacity={opacity} />}
-                {disp.filter((d) => d.magnitudeNorm > 0.01).map((d) => (
-                  <g key={d.id}><line x1={d.from.x} y1={d.from.y} x2={d.to.x} y2={d.to.y} stroke="#facc15" strokeWidth={A.image.width / 400} />
-                    <circle cx={d.to.x} cy={d.to.y} r={A.image.width / 300} fill="#facc15" /></g>))}
-              </svg>
-              <p className="mt-1 text-xs text-muted">Yellow vectors: landmark displacement after alignment (shown when &gt; 1% of intercanthal distance).</p>
+          <section className="card space-y-3" aria-labelledby="ba-title">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 id="ba-title" className="h2">Before and after</h2>
+              <div className="flex rounded-full border border-line p-1" role="tablist" aria-label="Comparison view">
+                {([["side", "Side by side"], ["slider", "Slider"], ["blend", "Blend"]] as const).map(([k, l]) => (
+                  <button key={k} type="button" role="tab" aria-selected={mode === k} onClick={() => setMode(k)}
+                    className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${mode === k ? "bg-brand text-white" : "text-ink hover:bg-[#f2edfd]"}`}>{l}</button>
+                ))}
+              </div>
             </div>
+            <BeforeAfter a={A.image} b={B.image} reg={reg} disp={disp} mode={mode}
+              labelA={`${A.image.timepoint}${aRow ? ` · ${formatDate(aRow.captured_at)}` : ""}`}
+              labelB={`${B.image.timepoint}${rows.find((r) => r.id === bId) ? ` · ${formatDate(rows.find((r) => r.id === bId)!.captured_at)}` : ""}`} />
+            <p className="text-xs text-muted">The after photo is scaled and rotated to line up with the before photo on landmarks that surgery should not move. Orange arrows show how far each landmark moved (shown when more than 1% of the intercanthal distance). The first and latest photo of each view also appear in the follow-up PDF report.</p>
+          </section>
+          <div className="grid gap-4 lg:grid-cols-2">
             <div className="card">
               <div className="mb-2 text-sm font-semibold">Colour-change map (Δa*, redness/bruising – descriptive)</div>
               {matrix ? <ColourMap a={A} b={B} matrixKey={JSON.stringify(reg!.transform)} landmarks={lmA} polyKey={polyKey} onRegions={setRegions} /> : <p className="text-sm text-muted">Needs registration.</p>}
               <p className="mt-1 text-xs text-muted">Red = redder than baseline, blue = less red. The median whole-face colour shift (exposure/white balance) is removed, but lighting differences can still mimic change. Not a severity score.</p>
             </div>
-          </div>
           {polyKey && (
             <div className="card overflow-x-auto">
               <h2 className="h2 mb-1">Regional change (post-operative tracking)</h2>
@@ -109,6 +113,7 @@ export default function ComparePage() {
               </table>
             </div>
           )}
+          </div>
           <div className="card overflow-x-auto">
             <h2 className="h2 mb-2">Measurement change</h2>
             <table className="data-table">

@@ -14,6 +14,7 @@ import { PROM_LIST, promBand } from "@/lib/proms";
 import { DEFAULT_SETTINGS } from "@/lib/settings";
 import type { ModuleId } from "@/lib/types";
 import TrendChart from "@/components/TrendChart";
+import ReportBeforeAfter from "@/components/compare/ReportBeforeAfter";
 import { useBreadcrumb } from "@/components/AppShell";
 import { FactList, ReportFooter, ReportHeader, ReportSection } from "@/components/report/ReportParts";
 import type { Rec } from "@/components/clinical/SessionRecords";
@@ -95,6 +96,11 @@ export default function TrackingReportPage() {
               )}
             </>
           )}
+        </ReportSection>
+
+        <ReportSection title="Before and after photographs">
+          <ReportBeforeAfter subjectId={id} sessions={s.sessions} />
+          <p className="mt-2 text-[11px] text-muted">First and latest photograph of each view. The later photograph is scaled and rotated to line up with the first on landmarks that surgery should not move. Dashed lines are reference lines, not measurements.</p>
         </ReportSection>
 
         {PROM_LIST.some((p) => t.proms?.[p.id]?.length) && (
