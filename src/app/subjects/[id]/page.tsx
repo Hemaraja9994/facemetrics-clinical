@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Camera, GitCompare, ShieldCheck } from "lucide-react";
+import { GitCompare, ShieldCheck } from "lucide-react";
+import { ModuleIcon } from "@/components/graphics";
 import { api } from "@/lib/client/api";
 import { MODULES, MODULE_BY_ID } from "@/lib/modules/registry";
 import type { ModuleId } from "@/lib/types";
@@ -50,7 +51,7 @@ export default function SubjectPage() {
           <h2 className="h2 mb-1">Sessions</h2>
           {data.sessions.length === 0 ? <p className="text-muted">No sessions yet.</p> : data.sessions.map((x) => (
             <div key={x.id} className="list-row">
-              <IconTile icon={Camera} tone="violet" />
+              <span className="module-icon size-11"><ModuleIcon module={x.module} className="size-6" /></span>
               <div className="min-w-0 flex-1">
                 <Link className="link font-mono" href={`/sessions/${x.id}`}>{x.id}</Link>
                 <p className="text-xs text-muted">{MODULE_BY_ID[x.module]?.name} · {x.timepoint} · day {x.days_from_surgery ?? "—"} · {x.created_at.slice(0, 10)}</p>

@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Camera } from "lucide-react";
 import { api, imageUrl } from "@/lib/client/api";
 import { MODULE_BY_ID, VIEW_LABELS } from "@/lib/modules/registry";
 import type { MeasurementResult, ModuleId, ViewId } from "@/lib/types";
 import { formatValue } from "@/components/MeasurementTable";
 import { PageHero } from "@/components/ui";
+import { ModuleIcon, ViewGlyph } from "@/components/graphics";
 
 interface Img { id: string; view: ViewId; captured_at: string; quality_passed: number; override_reason: string | null }
 interface Finding { key: string; value: string | null; entered_by: string; created_at: string }
@@ -38,6 +38,7 @@ export default function SessionPage() {
   return (
     <div className="space-y-5">
       <PageHero
+        icon={<ModuleIcon module={mod.id} className="size-7" />}
         title={<>{mod.name} · {d.session.timepoint}{d.session.days_from_surgery !== null ? ` (day ${d.session.days_from_surgery})` : ""}</>}
         subtitle={<>Session <span className="font-mono">{d.session.id}</span> · Subject <Link className="font-semibold underline" href={`/subjects/${d.session.subject_id}`}>{d.session.subject_id}</Link>{d.session.procedure ? ` · ${d.session.procedure}` : ""}</>}
         actions={<a className="btn-on-dark" href={`/api/sessions/${id}/export`}>Export JSON</a>}
@@ -51,14 +52,14 @@ export default function SessionPage() {
             const imgs = d.images.filter((i) => i.view === v);
             const last = imgs[imgs.length - 1];
             return (
-              <div key={v} className="rounded-[20px] border border-line bg-[#fbfafe] p-2.5 text-sm">
-                <div className="mb-1 flex items-center gap-2 font-semibold"><Camera className="size-4 text-brand" aria-hidden />{VIEW_LABELS[v]}</div>
+              <div key={v} className="view-tile">
+                <div className="mb-1 flex items-center gap-2 font-semibold"><ViewGlyph view={v} className="size-6 text-brand" />{VIEW_LABELS[v]}</div>
                 {last ? (
                   <Link href={`/images/${last.id}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={imageUrl(last.id)} alt={VIEW_LABELS[v]} className="aspect-[4/3] w-full rounded-2xl bg-[#efeaf8] object-cover" />
                   </Link>
-                ) : <div className="flex aspect-[4/3] items-center justify-center rounded-2xl bg-[#efeaf8] text-xs text-muted">not captured</div>}
+                ) : <div className="view-empty aspect-[4/3]"><ViewGlyph view={v} className="size-12 opacity-60" /><span>Not captured yet</span></div>}
                 <div className="mt-2 flex items-center justify-between gap-2">
                   <Link href={`/sessions/${id}/capture/${v}`} className="link">{last ? "Retake" : "Capture"}</Link>
                   {last && <span className={`value-pill ${last.quality_passed ? "conf-good" : "conf-mid"}`}>{last.quality_passed ? "quality passed" : "override"}</span>}

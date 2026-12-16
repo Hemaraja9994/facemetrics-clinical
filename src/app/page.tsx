@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { BookOpen, Camera, UserPlus, Users } from "lucide-react";
+import { BookOpen, CalendarDays, Image as ImageIcon, Layers, UserPlus, Users } from "lucide-react";
 import { api } from "@/lib/client/api";
-import { MODULE_BY_ID } from "@/lib/modules/registry";
+import { MODULES, MODULE_BY_ID } from "@/lib/modules/registry";
+import { ModuleIcon } from "@/components/graphics";
 import type { ModuleId } from "@/lib/types";
-import { ActionLink, IconTile, PageHero, StatTile } from "@/components/ui";
+import { ActionLink, PageHero, StatTile } from "@/components/ui";
 
 interface SessionRow { id: string; subject_id: string; module: ModuleId; timepoint: string; created_at: string; image_count: number }
 interface Me { email: string; displayName: string | null; role: string }
@@ -27,14 +28,15 @@ export default function Dashboard() {
   return (
     <div className="space-y-5">
       <PageHero
+        art
         title={name ? `Hello, ${name}` : "Hello"}
         subtitle={<><span className="block text-lg font-semibold">welcome back!</span>{me ? <span className="mt-1 block">Signed in as {me.email} ({me.role})</span> : <span className="mt-1 block">{err || "…"}</span>}</>}
       />
 
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        <StatTile tone="blue" label="Sessions" value={sessions ? String(sessions.length) : "—"} />
-        <StatTile tone="pink" label="Photos" value={photos === null ? "—" : String(photos)} />
-        <StatTile tone="orange" label="Latest" value={latest} />
+        <StatTile tone="blue" icon={Layers} label="Sessions" value={sessions ? String(sessions.length) : "—"} />
+        <StatTile tone="pink" icon={ImageIcon} label="Photos" value={photos === null ? "—" : String(photos)} />
+        <StatTile tone="orange" icon={CalendarDays} label="Latest" value={latest} />
       </div>
 
       <div className="grid gap-3 md:grid-cols-3">
@@ -43,13 +45,26 @@ export default function Dashboard() {
         <ActionLink href="/reference" title="Reference & protocol" tone="coral" icon={BookOpen} />
       </div>
 
+      <section aria-labelledby="modules-h">
+        <h2 id="modules-h" className="h2 mb-2">Surgical modules</h2>
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3 xl:grid-cols-5">
+          {MODULES.map((m) => (
+            <Link key={m.id} href={`/reference#mod-${m.id}`} className="module-tile">
+              <span className="module-icon"><ModuleIcon module={m.id} className="size-6" /></span>
+              <span className="min-w-0"><span className="block font-semibold leading-tight text-ink">{m.name}</span>
+                <span className="mt-0.5 block text-xs text-muted">{m.views.length} standard views</span></span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
       <section className="card">
         <h2 className="h2 mb-1">Recent sessions</h2>
         {!sessions ? <p className="text-sm text-muted">Loading…</p> : sessions.length === 0 ? <p className="text-sm text-muted">No sessions yet.</p> : (
           <div>
             {sessions.map((session) => (
               <div key={session.id} className="list-row">
-                <IconTile icon={Camera} tone="violet" />
+                <span className="module-icon size-11 shrink-0"><ModuleIcon module={session.module} className="size-6" /></span>
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-semibold text-ink">{MODULE_BY_ID[session.module]?.name ?? session.module}</div>
                   <div className="truncate text-xs text-muted">

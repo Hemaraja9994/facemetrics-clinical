@@ -9,6 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
+    // On Windows/macOS installed apps, let our own title bar sit in the window frame
+    display_override: ["window-controls-overlay", "standalone"],
     orientation: "any",
     background_color: "#f6f2fb",
     theme_color: "#5B4FD6",
