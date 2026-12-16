@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ScanFace } from "lucide-react";
+import { Ruler, ShieldCheck, Smartphone } from "lucide-react";
+import { FaceMeshArt, FaceMetricsMark } from "@/components/graphics";
 import { api } from "@/lib/client/api";
 import { WaveDivider } from "@/components/ui";
 import { TEAM_LINE } from "@/lib/team";
@@ -44,15 +45,29 @@ export default function Login() {
   }
 
   return (
-    <div className="login-stage">
-      <div className="login-phone">
+    <main className="login-stage">
+      <div className="login-card">
+        <aside className="login-art" aria-hidden>
+          <div className="relative z-10 flex items-center gap-3">
+            <FaceMetricsMark size={40} />
+            <div><p className="text-base font-bold leading-tight">FaceMetrics Clinical</p><p className="text-xs text-white/70">Facial surgical measurement</p></div>
+          </div>
+          <FaceMeshArt className="relative z-10 mx-auto w-56 opacity-95" />
+          <ul className="relative z-10 space-y-2.5 text-sm text-white/85">
+            <li className="flex items-center gap-2.5"><Smartphone className="size-4 shrink-0" /> Guided capture on phone, tablet or computer</li>
+            <li className="flex items-center gap-2.5"><Ruler className="size-4 shrink-0" /> Landmarks, angles and ratios, with millimetres after calibration</li>
+            <li className="flex items-center gap-2.5"><ShieldCheck className="size-4 shrink-0" /> Every correction kept with an audit trail</li>
+          </ul>
+        </aside>
+        <div className="login-form-side">
         <div className="login-hero">
           <span className="hero-orb hero-orb-a" aria-hidden />
           <span className="hero-orb hero-orb-b" aria-hidden />
           <div className="relative z-10 flex items-center gap-3">
-            <span className="brand-mark" aria-hidden><ScanFace className="size-5" /></span>
+            <FaceMetricsMark size={40} />
             <div>
               <p className="text-sm font-semibold">FaceMetrics</p>
+              <p className="text-xs text-white/70">Facial surgical measurement</p>
             </div>
           </div>
           <WaveDivider />
@@ -86,9 +101,10 @@ export default function Login() {
           </p>
           <p className="text-center text-xs text-muted">Forgot your password? Ask your FaceMetrics administrator to reset it.</p>
         </div>
+        </div>
       </div>
       <p className="relative z-10 mt-6 max-w-md text-center text-xs font-semibold text-brand-deep">{TEAM_LINE}</p>
       <p className="relative z-10 mt-1 max-w-md text-center text-xs text-muted">Quantitative documentation for clinician interpretation. Not a diagnostic device. Millimetre values are shown only for calibrated images.</p>
-    </div>
+    </main>
   );
 }

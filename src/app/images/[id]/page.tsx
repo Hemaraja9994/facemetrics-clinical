@@ -6,12 +6,16 @@ import { useEffect, useMemo, useState } from "react";
 import LandmarkCanvas from "@/components/LandmarkCanvas";
 import MeasurementTable from "@/components/MeasurementTable";
 import { PageHero } from "@/components/ui";
+import { useBreadcrumb } from "@/components/AppShell";
+import { ViewGlyph } from "@/components/graphics";
+import { Download, FileSpreadsheet, History } from "lucide-react";
 import { api, imageUrl } from "@/lib/client/api";
 import { landmarksForView, MAPPING_VERSION } from "@/lib/landmarks/catalog";
 import { evaluate, landmarksToPointMap, scaleCalibration } from "@/lib/measure/engine";
 import { MODULE_BY_ID, VIEW_LABELS } from "@/lib/modules/registry";
 import type { CalibrationStatus, Landmark, MeasurementResult, ModuleId, Point, QualityReport, ReferenceRange, ViewId } from "@/lib/types";
 import { populations, rowToRange, type ReferenceRow } from "@/lib/reference/india";
+import { formatDateTime } from "@/lib/dates";
 
 interface LS { id: string; parent_id: string | null; source: string; model_version: string | null; landmarks_json: string; reason: string | null; created_by: string; created_at: string }
 interface Data {
@@ -36,6 +40,9 @@ export default function ImagePage() {
   const [msg, setMsg] = useState("");
   const [auditRows, setAuditRows] = useState<AuditRow[] | null>(null);
   const [labels, setLabels] = useState(true);
+  const [points, setPoints] = useState(true);
+  const [lines, setLines] = useState(false);
+  const [activeM, setActiveM] = useState<string | null>(null);
   const [refs, setRefs] = useState<ReferenceRange[]>([]);
   const [population, setPopulation] = useState("");
   useEffect(() => { api<ReferenceRow[]>("/api/references").then((r) => setRefs(r.map(rowToRange))).catch(() => {}); }, []);
@@ -57,6 +64,12 @@ export default function ImagePage() {
   const view = d?.image.view;
   const mod = d ? MODULE_BY_ID[d.image.module] : null;
   const preview: MeasurementResult[] = useMemo(() => (mod && view ? evaluate(mod.measurements, { view, pts: landmarksToPointMap(lms) }, cal) : []), [mod, view, lms, cal]);
+  useBreadcrumb(d && view ? [
+    { label: "Subjects", href: "/subjects" },
+    { label: d.image.subject_id, href: `/subjects/${d.image.subject_id}` },
+    { label: `Session ${d.image.timepoint}`, href: `/sessions/${d.image.session_id}` },
+    { label: VIEW_LABELS[view] },
+  ] : null);
   if (!d || !mod || !view) return <p className={msg ? "text-red-700" : "text-muted"}>{msg || "Loading…"}</p>;
 
   const quality: QualityReport | null = d.image.quality_json ? JSON.parse(d.image.quality_json) : null;
@@ -143,35 +156,46 @@ export default function ImagePage() {
   return (
     <div className="space-y-4">
       <PageHero
+        icon={<ViewGlyph view={view} className="size-8" />}
         title={<>{VIEW_LABELS[view]} · {mod.name}</>}
-        subtitle={<>Subject <Link className="font-semibold underline" href={`/subjects/${d.image.subject_id}`}>{d.image.subject_id}</Link> · session <Link className="font-semibold underline" href={`/sessions/${d.image.session_id}`}>{d.image.session_id}</Link> · {d.image.timepoint} · captured {d.image.captured_at}</>}
+        subtitle={<>Subject <Link className="font-semibold underline" href={`/subjects/${d.image.subject_id}`}>{d.image.subject_id}</Link> · session <Link className="font-semibold underline" href={`/sessions/${d.image.session_id}`}>{d.image.session_id}</Link> · {d.image.timepoint} · captured {formatDateTime(d.image.captured_at)}</>}
+        actions={<>
+          <button className="btn-on-dark" onClick={exportCsv}><FileSpreadsheet className="size-4" aria-hidden /> CSV</button>
+          <button className="btn-on-dark" onClick={exportAnnotated}><Download className="size-4" aria-hidden /> Annotated image</button>
+          <button className="btn-ghost-dark" onClick={showAudit}><History className="size-4" aria-hidden /> Audit</button>
+        </>}
       />
-      <div className="flex flex-wrap gap-2">
-        <button className="btn-secondary" onClick={exportCsv}>Export CSV</button>
-        <button className="btn-secondary" onClick={exportAnnotated}>Export annotated image</button>
-        <button className="btn-secondary" onClick={showAudit}>Audit history</button>
-      </div>
-      <div className="chip-row">
+      <div className="lg:hidden"><div className="chip-row">
         <a className="chip" href="#review">Review</a>
         <a className="chip" href="#calibration">Calibration</a>
         <a className="chip" href="#save">Save</a>
         <a className="chip" href="#measurements">Measurements</a>
-      </div>
+      </div></div>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="space-y-2">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(340px,1fr)] xl:gap-6">
+        <div className="space-y-2.5 lg:sticky lg:top-[84px]">
           <LandmarkCanvas src={imageUrl(id)} width={d.image.width} height={d.image.height} landmarks={lms} editable placing={placing || (calibrating ? "cal" : null)}
-            onPlace={place} onMove={move} selected={selected} onSelect={setSelected} extra={calExtra} showLabels={labels} />
-          <div className="flex flex-wrap items-center gap-4 text-xs text-muted">
-            <span><i className="inline-block h-2 w-2 rounded-full bg-emerald-600" /> auto ≥ 0.8</span>
-            <span><i className="inline-block h-2 w-2 rounded-full bg-amber-600" /> 0.6–0.8</span>
-            <span><i className="inline-block h-2 w-2 rounded-full bg-red-600" /> &lt; 0.6 – review</span>
-            <span><i className="inline-block h-2 w-2 rounded-full bg-blue-600" /> clinician placed/corrected</span>
-            <label className="ml-auto flex items-center gap-1"><input type="checkbox" checked={labels} onChange={(e) => setLabels(e.target.checked)} /> labels</label>
+            onPlace={place} onMove={move} selected={selected} onSelect={setSelected} extra={calExtra} showLabels={labels} showPoints={points}
+            measurements={preview} showLines={lines} activeMeasurement={activeM} className="lg:mx-auto lg:max-h-[calc(100dvh-190px)]" />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+              <span className="flex items-center gap-1.5"><i className="legend-dot bg-[#16a34a]" /> confident</span>
+              <span className="flex items-center gap-1.5"><i className="legend-dot bg-[#d97706]" /> check</span>
+              <span className="flex items-center gap-1.5"><i className="legend-dot bg-[#dc2626]" /> low – review</span>
+              <span className="flex items-center gap-1.5"><i className="legend-dot bg-[#2563eb]" /> clinician-corrected</span>
+            </div>
+            <div className="seg" role="group" aria-label="Overlay">
+              <button type="button" aria-pressed={points} onClick={() => setPoints(!points)}>Points</button>
+              <button type="button" aria-pressed={lines} onClick={() => setLines(!lines)}>Lines</button>
+              <button type="button" aria-pressed={labels} onClick={() => setLabels(!labels)}>Labels</button>
+            </div>
           </div>
+          <p className="hidden text-[11px] text-muted md:block">Fine correction: click a point, then use the arrow keys (Shift for 10 px). Press ] or [ to step between landmarks.</p>
+          {activeM && <p className="text-xs text-brand-deep">Showing on the photo: <b>{preview.find((m) => m.id === activeM)?.name}</b>. Tap it again in the list to hide.</p>}
         </div>
 
-        <aside className="space-y-3 text-sm">
+        <div className="space-y-3">
+          <aside className="space-y-3 text-sm">
           <div id="review" className="card space-y-2">
             <h2 className="h2">Review</h2>
             {quality && (
@@ -215,11 +239,9 @@ export default function ImagePage() {
             <button className="btn-primary w-full" onClick={save}>{dirty ? "Save corrected landmarks & measurements" : "Save measurements"}</button>
             {msg && <p className="text-xs text-ink">{msg}</p>}
             <details className="text-xs text-muted"><summary>Landmark versions ({d.landmarkSets.length})</summary>
-              <ul className="mt-1 space-y-1">{d.landmarkSets.map((s) => <li key={s.id}>{s.created_at} · {s.source} · {s.created_by}{s.reason ? ` · “${s.reason}”` : ""}</li>)}</ul>
+              <ul className="mt-1 space-y-1">{d.landmarkSets.map((s) => <li key={s.id}>{formatDateTime(s.created_at)} · {s.source} · {s.created_by}{s.reason ? ` · “${s.reason}”` : ""}</li>)}</ul>
             </details>
           </div>
-        </aside>
-      </div>
 
       <section id="measurements" className="card">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 className="h2">Measurements {dirty && <span className="text-xs font-normal text-amber-700">(live preview – not yet saved)</span>}</h2>
@@ -227,9 +249,12 @@ export default function ImagePage() {
             <select className="input inline-block w-auto" value={population} onChange={(e) => setPopulation(e.target.value)}>
               <option value="">All loaded (Indian default)</option>{populations(refs).map((p) => <option key={p}>{p}</option>)}
             </select></label></div>
-        <MeasurementTable results={preview} sex={sex} extraRefs={refs} population={population || undefined} />
+        <MeasurementTable results={preview} sex={sex} extraRefs={refs} population={population || undefined} activeId={activeM} onActivate={setActiveM} />
         {mod.planned.length > 0 && <p className="mt-3 text-xs text-muted">Not yet automated (record as findings): {mod.planned.join("; ")}.</p>}
       </section>
+          </aside>
+        </div>
+      </div>
 
       {auditRows && (
         <section className="card text-xs">

@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Camera, GitCompare, ShieldCheck } from "lucide-react";
+import { GitCompare, ShieldCheck } from "lucide-react";
+import { ModuleIcon } from "@/components/graphics";
 import { api } from "@/lib/client/api";
 import { MODULES, MODULE_BY_ID } from "@/lib/modules/registry";
 import type { ModuleId } from "@/lib/types";
 import { IconTile, PageHero, StatTile } from "@/components/ui";
+import { formatDate } from "@/lib/dates";
 
 interface Subject { id: string; age_years: number | null; sex: string; ancestry_region: string | null; family_origin_region: string | null; skin_tone: string | null; previous_surgery: string | null; trauma: string | null; medical_history: string | null; consent_photography: number; consent_research: number; consent_publication: number; consent_at: string | null; retention_until: string | null }
 interface Session { id: string; module: ModuleId; timepoint: string; days_from_surgery: number | null; procedure: string | null; created_at: string; image_count: number }
@@ -50,10 +52,10 @@ export default function SubjectPage() {
           <h2 className="h2 mb-1">Sessions</h2>
           {data.sessions.length === 0 ? <p className="text-muted">No sessions yet.</p> : data.sessions.map((x) => (
             <div key={x.id} className="list-row">
-              <IconTile icon={Camera} tone="violet" />
+              <span className="module-icon size-11"><ModuleIcon module={x.module} className="size-6" /></span>
               <div className="min-w-0 flex-1">
                 <Link className="link font-mono" href={`/sessions/${x.id}`}>{x.id}</Link>
-                <p className="text-xs text-muted">{MODULE_BY_ID[x.module]?.name} · {x.timepoint} · day {x.days_from_surgery ?? "—"} · {x.created_at.slice(0, 10)}</p>
+                <p className="text-xs text-muted">{MODULE_BY_ID[x.module]?.name} · {x.timepoint} · day {x.days_from_surgery ?? "—"} · {formatDate(x.created_at)}</p>
               </div>
               <span className="value-pill">{x.image_count}</span>
             </div>
@@ -73,7 +75,7 @@ export default function SubjectPage() {
             <IconTile icon={ShieldCheck} tone="coral" />
             <div className="flex-1">Publication <b>{s.consent_publication ? "Yes" : "No"}</b></div>
           </div>
-          <p className="text-muted">Recorded {s.consent_at?.slice(0, 10) ?? "—"} · retain until {s.retention_until ?? "—"}</p>
+          <p className="text-muted">Recorded {formatDate(s.consent_at)} · retain until {formatDate(s.retention_until)}</p>
           <p><span className="label">Previous surgery</span>{s.previous_surgery || "—"}</p>
           <p><span className="label">Trauma</span>{s.trauma || "—"}</p>
           <p><span className="label">Medical history</span>{s.medical_history || "—"}</p>
@@ -81,11 +83,11 @@ export default function SubjectPage() {
       </div>
       <form onSubmit={create} id="new-session" className="card grid gap-3 sm:grid-cols-5">
         <h2 className="h2 sm:col-span-5">New session</h2>
-        <div><label className="label">Module</label><select className="input" value={ns.module} onChange={(e) => setNs({ ...ns, module: e.target.value })}>{MODULES.map((m) => <option key={m.id} value={m.id}>{m.name}{m.status !== "active" ? ` (${m.status})` : ""}</option>)}</select></div>
-        <div><label className="label">Timepoint</label><select className="input" value={ns.timepoint} onChange={(e) => setNs({ ...ns, timepoint: e.target.value })}>{TIMEPOINTS.map((t) => <option key={t}>{t}</option>)}</select></div>
-        <div><label className="label">Days from surgery</label><input className="input" type="number" value={ns.days_from_surgery} onChange={(e) => setNs({ ...ns, days_from_surgery: e.target.value })} /></div>
-        <div><label className="label">Procedure</label><input className="input" value={ns.procedure} onChange={(e) => setNs({ ...ns, procedure: e.target.value })} /></div>
-        <div><label className="label">Indication</label><input className="input" value={ns.indication} onChange={(e) => setNs({ ...ns, indication: e.target.value })} /></div>
+        <label className="block"><span className="label">Module</span><select className="input" value={ns.module} onChange={(e) => setNs({ ...ns, module: e.target.value })}>{MODULES.map((m) => <option key={m.id} value={m.id}>{m.name}{m.status !== "active" ? ` (${m.status})` : ""}</option>)}</select></label>
+        <label className="block"><span className="label">Timepoint</span><select className="input" value={ns.timepoint} onChange={(e) => setNs({ ...ns, timepoint: e.target.value })}>{TIMEPOINTS.map((t) => <option key={t}>{t}</option>)}</select></label>
+        <label className="block"><span className="label">Days from surgery</span><input className="input" type="number" value={ns.days_from_surgery} onChange={(e) => setNs({ ...ns, days_from_surgery: e.target.value })} /></label>
+        <label className="block"><span className="label">Procedure</span><input className="input" value={ns.procedure} onChange={(e) => setNs({ ...ns, procedure: e.target.value })} /></label>
+        <label className="block"><span className="label">Indication</span><input className="input" value={ns.indication} onChange={(e) => setNs({ ...ns, indication: e.target.value })} /></label>
         <div className="sm:col-span-5"><button className="btn-primary">Start session</button> {err && <span className="ml-2 text-sm text-red-700">{err}</span>}</div>
       </form>
     </div>

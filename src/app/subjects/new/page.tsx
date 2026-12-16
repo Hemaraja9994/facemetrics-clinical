@@ -25,16 +25,16 @@ export default function NewSubject() {
     <form onSubmit={submit} className="mx-auto max-w-3xl space-y-5">
       <PageHero title="Register subject" subtitle={<>A pseudonymous ID (FM-XXXXXX) is generated automatically. Do <strong>not</strong> enter names, phone numbers, addresses or hospital numbers.</>} />
       <section className="card grid gap-4 sm:grid-cols-3">
-        <div><label className="label">Age (years)</label><input className="input" type="number" min={0} max={120} value={f.age_years} onChange={(e) => set("age_years", e.target.value)} /></div>
-        <div><label className="label">Sex</label><select className="input" value={f.sex} onChange={(e) => set("sex", e.target.value)}><option value="unspecified">Unspecified</option><option value="F">Female</option><option value="M">Male</option><option value="other">Other</option></select></div>
-        <div><label className="label">Skin tone (Fitzpatrick)</label><select className="input" value={f.skin_tone} onChange={(e) => set("skin_tone", e.target.value)}><option value="">—</option>{["I", "II", "III", "IV", "V", "VI"].map((x) => <option key={x}>{x}</option>)}</select></div>
-        <div><label className="label">Geographic / ancestral background (voluntary)</label><select className="input" value={f.ancestry_region} onChange={(e) => set("ancestry_region", e.target.value)}><option value="">—</option>{REGIONS.map((x) => <option key={x}>{x}</option>)}</select></div>
-        <div className="sm:col-span-2"><label className="label">Region of family origin (voluntary)</label><input className="input" value={f.family_origin_region} onChange={(e) => set("family_origin_region", e.target.value)} placeholder="e.g. Dakshina Kannada" /></div>
+        <label className="block"><span className="label">Age (years)</span><input className="input" type="number" min={0} max={120} value={f.age_years} onChange={(e) => set("age_years", e.target.value)} /></label>
+        <label className="block"><span className="label">Sex</span><select className="input" value={f.sex} onChange={(e) => set("sex", e.target.value)}><option value="unspecified">Unspecified</option><option value="F">Female</option><option value="M">Male</option><option value="other">Other</option></select></label>
+        <label className="block"><span className="label">Skin tone (Fitzpatrick)</span><select className="input" value={f.skin_tone} onChange={(e) => set("skin_tone", e.target.value)}><option value="">—</option>{["I", "II", "III", "IV", "V", "VI"].map((x) => <option key={x}>{x}</option>)}</select></label>
+        <label className="block"><span className="label">Geographic / ancestral background (voluntary)</span><select className="input" value={f.ancestry_region} onChange={(e) => set("ancestry_region", e.target.value)}><option value="">—</option>{REGIONS.map((x) => <option key={x}>{x}</option>)}</select></label>
+        <label className="block sm:col-span-2"><span className="label">Region of family origin (voluntary)</span><input className="input" value={f.family_origin_region} onChange={(e) => set("family_origin_region", e.target.value)} placeholder="e.g. Dakshina Kannada" /></label>
       </section>
       <section className="card grid gap-4">
-        <div><label className="label">Previous surgery</label><textarea className="input" rows={2} value={f.previous_surgery} onChange={(e) => set("previous_surgery", e.target.value)} /></div>
-        <div><label className="label">Trauma</label><textarea className="input" rows={2} value={f.trauma} onChange={(e) => set("trauma", e.target.value)} /></div>
-        <div><label className="label">Relevant medical history</label><textarea className="input" rows={2} value={f.medical_history} onChange={(e) => set("medical_history", e.target.value)} /></div>
+        <label className="block"><span className="label">Previous surgery</span><textarea className="input" rows={2} value={f.previous_surgery} onChange={(e) => set("previous_surgery", e.target.value)} /></label>
+        <label className="block"><span className="label">Trauma</span><textarea className="input" rows={2} value={f.trauma} onChange={(e) => set("trauma", e.target.value)} /></label>
+        <label className="block"><span className="label">Relevant medical history</span><textarea className="input" rows={2} value={f.medical_history} onChange={(e) => set("medical_history", e.target.value)} /></label>
       </section>
       <section className="card space-y-2 text-sm">
         <h2 className="h2">Consent & retention</h2>

@@ -4,6 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import CameraCapture, { type CaptureResult } from "@/components/CameraCapture";
 import { PageHero } from "@/components/ui";
+import { ViewGlyph } from "@/components/graphics";
 import { api } from "@/lib/client/api";
 import { VIEW_LABELS } from "@/lib/modules/registry";
 import type { ViewId } from "@/lib/types";
@@ -33,8 +34,9 @@ export default function CapturePage() {
   }, [id, view, router]);
 
   return (
-    <div className="space-y-4">
-      <PageHero title="Guided photography" subtitle={VIEW_LABELS[view]} />
+    <div className="space-y-3 md:space-y-4">
+      {/* On a phone the camera gets the whole screen; the title bar already names the step */}
+      <div className="hidden md:block"><PageHero icon={<ViewGlyph view={view} className="size-8" />} title="Guided photography" subtitle={VIEW_LABELS[view]} /></div>
       {err && <p className="rounded-2xl bg-red-50 p-3 text-sm text-red-800">{err}</p>}
       <CameraCapture view={view} onCapture={onCapture} />
     </div>

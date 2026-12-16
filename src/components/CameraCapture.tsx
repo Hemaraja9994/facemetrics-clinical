@@ -133,15 +133,15 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
-      <div className="relative overflow-hidden rounded-[24px] bg-black shadow-[0_12px_32px_rgba(76,60,196,0.12)]">
+      <div className="relative -mx-4 -mt-2 overflow-hidden bg-black shadow-[0_12px_32px_rgba(76,60,196,0.12)] md:mx-0 md:mt-0 md:rounded-[24px]">
         <video ref={videoRef} playsInline muted className="block w-full" style={{ transform: facing === "user" ? "scaleX(-1)" : undefined }} />
         <canvas ref={overlayRef} className="pointer-events-none absolute inset-0 h-full w-full" style={{ transform: facing === "user" ? "scaleX(-1)" : undefined }} />
-        <div className="absolute left-3 right-3 top-3 flex items-center justify-between rounded-full bg-[#3d2e9e]/90 px-3 py-2 text-sm text-white">
+        <div className="absolute left-3 right-3 top-3 flex items-center justify-between rounded-full bg-[#3b1d9e]/90 px-3 py-2 text-sm text-white">
           <span className="font-semibold">{VIEW_LABELS[view]}</span>
           <span>{report ? `Quality ${report.score}%` : "…"}</span>
         </div>
         {(status || topHint) && (
-          <div className={`absolute bottom-0 left-0 right-0 px-4 py-3 text-center text-lg font-semibold ${status ? "bg-[#3d2e9e]/85 text-white" : "bg-[#c2410c] text-white"}`}>
+          <div className={`absolute bottom-0 left-0 right-0 px-4 py-3 text-center text-lg font-semibold ${status ? "bg-[#3b1d9e]/85 text-white" : "bg-[#c2410c] text-white"}`}>
             {status || topHint}
           </div>
         )}
@@ -149,7 +149,7 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
 
       <aside className="card space-y-3">
         <div className="flex gap-2">
-          <button onClick={capture} disabled={busy || !report} className={`flex-1 rounded-full px-4 py-3 text-base font-semibold text-white disabled:opacity-50 ${report?.passed ? "bg-emerald-700 hover:bg-emerald-800" : "bg-[#5c5670]"}`}>
+          <button onClick={capture} disabled={busy || !report} className={`flex-1 rounded-full px-4 py-3 text-base font-semibold text-white disabled:opacity-50 ${report?.passed ? "bg-emerald-700 hover:bg-emerald-800" : "bg-[#5a5470]"}`}>
             {busy ? "Saving…" : report?.passed ? "Capture" : "Capture anyway…"}
           </button>
           <button onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))} className="btn-secondary" title="Switch camera"><SwitchCamera className="size-4" aria-hidden /> Switch camera</button>

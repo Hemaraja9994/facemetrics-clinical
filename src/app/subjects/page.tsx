@@ -5,23 +5,51 @@ import { useEffect, useState } from "react";
 import { IdCard, Search, UserPlus } from "lucide-react";
 import { api } from "@/lib/client/api";
 import { ActionLink, IconTile, PageHero } from "@/components/ui";
+import { dayKey, formatDate } from "@/lib/dates";
+import { MODULES } from "@/lib/modules/registry";
+import type { ModuleId } from "@/lib/types";
 
-interface Row { id: string; age_years: number | null; sex: string; ancestry_region: string | null; consent_research: number; session_count: number; last_session: string | null; retention_until: string | null }
+interface Row { id: string; age_years: number | null; sex: string; ancestry_region: string | null; consent_research: number; session_count: number; last_session: string | null; retention_until: string | null; created_at?: string; modules?: string | null }
 
 export default function Subjects() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [q, setQ] = useState("");
+  const [moduleId, setModuleId] = useState<ModuleId | "">("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const [err, setErr] = useState("");
   useEffect(() => { api<Row[]>("/api/subjects").then(setRows).catch((e) => setErr(e.message)); }, []);
-  const filtered = (rows ?? []).filter((r) => r.id.toLowerCase().includes(q.toLowerCase()));
+  const filtered = (rows ?? []).filter((r) => {
+    if (q && !r.id.toLowerCase().includes(q.trim().toLowerCase())) return false;
+    if (moduleId && !(r.modules ?? "").split(",").includes(moduleId)) return false;
+    if (from || to) {
+      const day = dayKey(r.last_session ?? r.created_at);
+      if (!day || (from && day < from) || (to && day > to)) return false;
+    }
+    return true;
+  });
+  const filtering = !!(q || moduleId || from || to);
   return (
     <div className="space-y-4">
       <PageHero title="Subjects" subtitle="Pseudonymous IDs only. Keep the link to hospital records outside this system." />
       <ActionLink href="/subjects/new" title="Register subject" tone="indigo" icon={UserPlus} />
-      <div className="search-shell max-w-xl">
-        <Search className="size-4 shrink-0 text-brand" aria-hidden />
-        <input placeholder="Search pseudonym (FM-…)" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search pseudonym (FM-…)" />
+      <div className="card grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto_auto_auto] lg:items-end" role="search">
+        <label className="block sm:col-span-2 lg:col-span-1">
+          <span className="label">Pseudonym</span>
+          <span className="search-shell"><Search className="size-4 shrink-0 text-brand" aria-hidden /><input placeholder="FM-…" value={q} onChange={(e) => setQ(e.target.value)} /></span>
+        </label>
+        <label className="block">
+          <span className="label">Module</span>
+          <select className="input" value={moduleId} onChange={(e) => setModuleId(e.target.value as ModuleId | "")}>
+            <option value="">All modules</option>
+            {MODULES.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+          </select>
+        </label>
+        <label className="block"><span className="label">Last session from</span><input type="date" className="input" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+        <label className="block"><span className="label">to</span><input type="date" className="input" value={to} onChange={(e) => setTo(e.target.value)} /></label>
+        {filtering ? <button type="button" className="btn-secondary h-[42px]" onClick={() => { setQ(""); setModuleId(""); setFrom(""); setTo(""); }}>Clear</button> : <span className="hidden lg:block" />}
       </div>
+      {rows && <p className="text-xs text-muted" aria-live="polite">{filtered.length} of {rows.length} subjects</p>}
       {err && <p className="text-sm text-red-700">{err}</p>}
       <div className="card md:hidden">
         {!rows ? <p className="text-sm text-muted">Loading…</p> : filtered.length === 0 ? <p className="text-sm text-muted">No subjects.</p> : filtered.map((r) => (
@@ -30,9 +58,10 @@ export default function Subjects() {
             <div className="min-w-0 flex-1">
               <Link href={`/subjects/${r.id}`} className="link font-mono">{r.id}</Link>
               <p className="text-xs text-muted">{r.age_years ?? "—"} y · {r.sex} · {r.ancestry_region ?? "—"}</p>
-              <p className="text-xs text-muted">Research consent {r.consent_research ? "Yes" : "No"} · {r.session_count} sessions · last {r.last_session?.slice(0, 10) ?? "—"}</p>
+              {r.modules && <p className="text-xs text-muted">{r.modules.split(",").map((m) => MODULES.find((x) => x.id === m)?.name ?? m).join(", ")}</p>}
+              <p className="text-xs text-muted">Research consent {r.consent_research ? "Yes" : "No"} · {r.session_count} sessions · last {formatDate(r.last_session)}</p>
             </div>
-            <span className="value-pill">{r.retention_until ?? "—"}</span>
+            <span className="value-pill" title="Retain until">{formatDate(r.retention_until)}</span>
           </div>
         ))}
       </div>
@@ -43,7 +72,7 @@ export default function Subjects() {
             <tr key={r.id}>
               <td><Link href={`/subjects/${r.id}`} className="link font-mono">{r.id}</Link></td>
               <td>{r.age_years ?? "—"}</td><td>{r.sex}</td><td>{r.ancestry_region ?? "—"}</td><td>{r.consent_research ? "Yes" : "No"}</td>
-              <td><span className="value-pill">{r.session_count}</span></td><td>{r.last_session?.slice(0, 10) ?? "—"}</td><td>{r.retention_until ?? "—"}</td>
+              <td><span className="value-pill">{r.session_count}</span></td><td>{formatDate(r.last_session)}</td><td>{formatDate(r.retention_until)}</td>
             </tr>))}
           </tbody>
         </table>
