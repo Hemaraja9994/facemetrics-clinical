@@ -94,7 +94,9 @@ export function evaluateQuality(inp: GateInput): QualityReport {
     const dx = cx - 0.5, dy = cy - 0.5;
     checks.push({ id: "centred", label: "Face centred", passed: Math.abs(dx) <= 0.08 && Math.abs(dy) <= 0.08,
       value: Math.round(Math.hypot(dx, dy) * 100), target: "within 8% of centre",
-      hint: Math.abs(dx) > 0.08 ? (dx > 0 ? "Move camera slightly right" : "Move camera slightly left") : Math.abs(dy) > 0.08 ? (dy > 0 ? "Move camera slightly down" : "Move camera slightly up") : undefined,
+      // Facing the camera, the image's right is the patient's left. Naming the patient's side reads the same
+      // for an operator behind the rear camera and for a mirrored (selfie) preview.
+      hint: Math.abs(dx) > 0.08 ? (inp.view.includes("lateral") ? (dx > 0 ? "Move camera slightly right" : "Move camera slightly left") : `Move camera slightly toward the patient's ${dx > 0 ? "left" : "right"}`) : Math.abs(dy) > 0.08 ? (dy > 0 ? "Move camera slightly down" : "Move camera slightly up") : undefined,
       severity: t.meshRequired ? "required" : "advisory" });
     if (t.faceHeight) {
       const fh = (lm[I.chin].y - lm[I.top].y);

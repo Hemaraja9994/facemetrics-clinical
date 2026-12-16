@@ -27,8 +27,9 @@ async function create(runningMode: "VIDEO" | "IMAGE"): Promise<FaceLandmarker> {
   }
 }
 
-export function getVideoLandmarker() { return (videoLm ??= create("VIDEO")); }
-export function getImageLandmarker() { return (imageLm ??= create("IMAGE")); }
+// A failed load is forgotten, so the next call tries again instead of repeating the old error.
+export function getVideoLandmarker() { return (videoLm ??= create("VIDEO").catch((e) => { videoLm = null; throw e; })); }
+export function getImageLandmarker() { return (imageLm ??= create("IMAGE").catch((e) => { imageLm = null; throw e; })); }
 
 export function blendshapeMap(r: FaceLandmarkerResult): Record<string, number> | undefined {
   const cats = r.faceBlendshapes?.[0]?.categories;
