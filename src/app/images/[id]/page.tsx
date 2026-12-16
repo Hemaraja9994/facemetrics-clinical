@@ -15,11 +15,12 @@ import { evaluate, landmarksToPointMap, scaleCalibration } from "@/lib/measure/e
 import { MODULE_BY_ID, VIEW_LABELS } from "@/lib/modules/registry";
 import type { CalibrationStatus, Landmark, MeasurementResult, ModuleId, Point, QualityReport, ReferenceRange, ViewId } from "@/lib/types";
 import { populations, rowToRange, type ReferenceRow } from "@/lib/reference/india";
-import { formatDateTime } from "@/lib/dates";
+import { formatDate, formatDateTime } from "@/lib/dates";
+import { describeCamera, type CameraExif } from "@/lib/exif";
 
 interface LS { id: string; parent_id: string | null; source: string; model_version: string | null; landmarks_json: string; reason: string | null; created_by: string; created_at: string }
 interface Data {
-  image: { id: string; session_id: string; view: ViewId; width: number; height: number; captured_at: string; quality_json: string | null; quality_passed: number; override_reason: string | null; subject_id: string; module: ModuleId; timepoint: string; subject_sex: string };
+  image: { id: string; session_id: string; view: ViewId; width: number; height: number; captured_at: string; quality_json: string | null; quality_passed: number; override_reason: string | null; camera_json: string | null; subject_id: string; module: ModuleId; timepoint: string; subject_sex: string };
   landmarkSets: LS[];
   measurementSet: { id: string; landmark_set_id: string; calibration_json: string; results_json: string; created_at: string } | null;
 }
@@ -148,6 +149,7 @@ export default function ImagePage() {
   }
   async function showAudit() { setAuditRows(await api<AuditRow[]>(`/api/audit?type=image&id=${id}`)); }
 
+  const photo = readPhotoSource(d.image.camera_json);
   const calExtra = calPts.length ? (
     <g>{calPts.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={Math.max(4, d.image.width / 220)} fill="#a855f7" stroke="white" />)}
       {calPts.length === 2 && <line x1={calPts[0].x} y1={calPts[0].y} x2={calPts[1].x} y2={calPts[1].y} stroke="#a855f7" strokeWidth={Math.max(2, d.image.width / 600)} />}</g>
@@ -158,7 +160,7 @@ export default function ImagePage() {
       <PageHero
         icon={<ViewGlyph view={view} className="size-8" />}
         title={<>{VIEW_LABELS[view]} · {mod.name}</>}
-        subtitle={<>Subject <Link className="font-semibold underline" href={`/subjects/${d.image.subject_id}`}>{d.image.subject_id}</Link> · session <Link className="font-semibold underline" href={`/sessions/${d.image.session_id}`}>{d.image.session_id}</Link> · {d.image.timepoint} · captured {formatDateTime(d.image.captured_at)}</>}
+        subtitle={<>Subject <Link className="font-semibold underline" href={`/subjects/${d.image.subject_id}`}>{d.image.subject_id}</Link> · session <Link className="font-semibold underline" href={`/sessions/${d.image.session_id}`}>{d.image.session_id}</Link> · {d.image.timepoint} · {photo.source === "import" ? <>taken {formatDate(d.image.captured_at)} · imported, retrospective</> : <>captured {formatDateTime(d.image.captured_at)}</>}</>}
         actions={<>
           <button className="btn-on-dark" onClick={exportCsv}><FileSpreadsheet className="size-4" aria-hidden /> CSV</button>
           <button className="btn-on-dark" onClick={exportAnnotated}><Download className="size-4" aria-hidden /> Annotated image</button>
@@ -198,6 +200,12 @@ export default function ImagePage() {
           <aside className="space-y-3 text-sm">
           <div id="review" className="card space-y-2">
             <h2 className="h2">Review</h2>
+            {(photo.source === "import" || photo.source === "upload") && (
+              <p className="text-xs">
+                <span className="badge-import mr-1.5">{photo.source === "import" ? "Imported, retrospective" : "Uploaded photo"}</span>
+                {describeCamera(photo.exif) || "No camera details"}
+              </p>
+            )}
             {quality && (
               <div>
                 <p>Capture quality: <b>{quality.score}%</b> {d.image.quality_passed ? <span className="text-emerald-700">(passed)</span> : <span className="text-amber-700">(override: {d.image.override_reason})</span>}</p>
@@ -225,11 +233,12 @@ export default function ImagePage() {
               <button className="btn-secondary" onClick={() => { setPlacing(null); setCalPts([]); setCalibrating(true); }}>Set scale from ruler in photo</button>
             ) : (
               <div className="space-y-2 rounded-2xl bg-[#f6f3fc] p-3">
-                <p className="text-xs">Click two points on a ruler held in the facial plane, then enter the true distance.</p>
+                <p className="text-xs">Click two points a known distance apart in the facial plane (a ruler, scale sticker or calibration card), then enter the true distance.</p>
                 <div className="flex items-center gap-2"><input className="input w-24" type="number" value={calMm} onChange={(e) => setCalMm(e.target.value)} /> mm
                   <button className="btn-primary" onClick={applyCalibration}>Apply</button><button className="btn-secondary" onClick={() => setCalibrating(false)}>Cancel</button></div>
               </div>
             )}
+            {cal.kind === "none" && !calibrating && <p className="text-xs text-muted">Angles and ratios are shown now. Millimetre values need a scale reference in the photo.</p>}
             {cal.kind !== "none" && <button className="link text-xs" onClick={() => setCal({ kind: "none" })}>Remove calibration</button>}
           </div>
 
@@ -270,4 +279,11 @@ function download(b: Blob, name: string) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(b); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+function readPhotoSource(json: string | null): { source: string; exif: CameraExif | null } {
+  try {
+    const c = json ? (JSON.parse(json) as { source?: string; exif?: CameraExif | null }) : {};
+    return { source: c.source ?? "live", exif: c.exif ?? null };
+  } catch { return { source: "live", exif: null }; }
 }

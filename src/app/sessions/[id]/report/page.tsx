@@ -78,10 +78,11 @@ export default function SessionReportPage() {
                 <figure key={i.id}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={imageUrl(i.id)} alt={`${VIEW_LABELS[i.view as ViewId] ?? i.view} photograph`} />
-                  <figcaption>{VIEW_LABELS[i.view as ViewId] ?? i.view}{i.quality_passed ? "" : " · quality override"}</figcaption>
+                  <figcaption>{VIEW_LABELS[i.view as ViewId] ?? i.view}{i.source === "import" ? ` · imported, retrospective (taken ${formatDate(i.captured_at)})` : i.source === "upload" ? " · uploaded photo" : i.quality_passed ? "" : " · quality override"}</figcaption>
                 </figure>
               ))}
             </div>
+            {c.images.some((i) => i.source === "import") && <p className="mt-2 text-xs text-muted">Photos marked imported, retrospective were taken before or outside FaceMetrics guided capture and were imported later for measurement. Their quality checks are for information only.</p>}
           </ReportSection>
         )}
 

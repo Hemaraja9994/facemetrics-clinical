@@ -8,7 +8,7 @@ export const GET = handle(async (req: Request, { params }: Ctx) => {
   const { id } = await params;
   const db = env().DB;
   const image = await db.prepare(
-    `SELECT i.id, i.session_id, i.view, i.width, i.height, i.captured_at, i.quality_json, i.quality_passed, i.override_reason,
+    `SELECT i.id, i.session_id, i.view, i.width, i.height, i.captured_at, i.quality_json, i.quality_passed, i.override_reason, i.camera_json,
             s.subject_id, s.module, s.timepoint, p.sex AS subject_sex
      FROM images i JOIN sessions s ON s.id = i.session_id JOIN subjects p ON p.id = s.subject_id
      WHERE i.id = ? AND i.deleted_at IS NULL AND p.deleted_at IS NULL`).bind(id).first();

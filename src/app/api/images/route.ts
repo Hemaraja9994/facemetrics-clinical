@@ -3,9 +3,16 @@ import { putPhoto } from "@/lib/server/photos";
 import type { ViewId } from "@/lib/types";
 
 const VIEWS: ViewId[] = ["frontal", "frontal_smile", "right_lateral", "left_lateral", "right_oblique", "left_oblique", "basal"];
-const MAX_BYTES = 12 * 1024 * 1024;
+// Uploaded DSLR photos are kept at up to 6000 px on the long side; Workers KV takes values up to 25 MiB.
+const MAX_BYTES = 20 * 1024 * 1024;
+const SOURCES = ["live", "live_external", "upload", "import"] as const;
 
-/** Upload a captured photograph (multipart). Images are re-encoded client-side from canvas, so they carry no EXIF/GPS. */
+/**
+ * Upload a photograph (multipart): a live capture, a camera photo uploaded into a view, or an
+ * earlier photo imported retrospectively. Images are re-encoded client-side from canvas, so they
+ * carry no EXIF/GPS. For imports, captured_at is the date the photo was taken (from the camera,
+ * checked by the clinician); otherwise it is the time of saving.
+ */
 export const POST = handle(async (req: Request) => {
   const user = await requireUser(req, ["admin", "surgeon", "staff"]);
   const form = await req.formData();
@@ -24,6 +31,10 @@ export const POST = handle(async (req: Request) => {
   if (file.size > MAX_BYTES) throw new HttpError(413, "Image too large");
   if (!(width > 0 && height > 0)) throw new HttpError(400, "Invalid dimensions");
   if (!passed && !override) throw new HttpError(400, "Quality gate failed: an override reason is required");
+  let source: string = "live";
+  try { const c = camera ? JSON.parse(camera) as { source?: string } : {}; if (c.source) source = c.source; } catch { throw new HttpError(400, "Invalid camera details"); }
+  if (!(SOURCES as readonly string[]).includes(source)) throw new HttpError(400, "Invalid photo source");
+  const takenAt = parseTakenAt(form.get("captured_at"), source);
 
   const e = env();
   const s = await e.DB.prepare("SELECT s.id FROM sessions s JOIN subjects p ON p.id = s.subject_id WHERE s.id = ? AND p.deleted_at IS NULL AND p.consent_photography = 1").bind(sessionId).first();
@@ -34,8 +45,20 @@ export const POST = handle(async (req: Request) => {
   await putPhoto(key, file, { sessionId, view });
   await e.DB.prepare(
     `INSERT INTO images (id, session_id, view, r2_key, width, height, mime, captured_at, quality_json, quality_passed, override_reason, camera_json, created_by)
-     VALUES (?,?,?,?,?,?,?,datetime('now'),?,?,?,?,?)`)
-    .bind(id, sessionId, view, key, width, height, file.type, qualityJson, passed ? 1 : 0, override, camera, user.email).run();
-  await audit(user.email, "capture", "image", id, { sessionId, view, quality_passed: passed, override_reason: override });
+     VALUES (?,?,?,?,?,?,?,COALESCE(?, datetime('now')),?,?,?,?,?)`)
+    .bind(id, sessionId, view, key, width, height, file.type, takenAt, qualityJson, passed ? 1 : 0, override, camera, user.email).run();
+  await audit(user.email, source === "import" ? "import" : source === "upload" ? "upload" : "capture", "image", id, { sessionId, view, source, captured_at: takenAt, quality_passed: passed, override_reason: override });
   return Response.json({ id }, { status: 201 });
 });
+
+/** Only an imported earlier photo carries its own date. Stored as "YYYY-MM-DD HH:MM:SS", like datetime('now'). */
+function parseTakenAt(v: FormDataEntryValue | null, source: string): string | null {
+  if (source !== "import") return null;
+  const raw = typeof v === "string" ? v.trim() : "";
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?$/.exec(raw);
+  if (!m) throw new HttpError(400, "The date the photo was taken is required");
+  const [, y, mo, d, h = "12", mi = "00", se = "00"] = m;
+  const t = Date.UTC(+y, +mo - 1, +d, +h, +mi, +se);
+  if (Number.isNaN(t) || +y < 1990 || t > Date.now() + 36 * 3600 * 1000) throw new HttpError(400, "The date the photo was taken is not valid");
+  return `${y}-${mo}-${d} ${h}:${mi}:${se}`;
+}

@@ -10,7 +10,7 @@ export interface RecordOut<T = Record<string, unknown>> { id: string; data: T; c
 export interface ReportContent {
   session: { id: string; subject_id: string; module: string; timepoint: string; days_from_surgery: number | null; procedure: string | null; indication: string | null; created_at: string };
   subject: { id: string; age_years: number | null; sex: string | null; consent_photography: number; consent_research: number; consent_publication: number };
-  images: { id: string; view: string; captured_at: string; quality_passed: number; override_reason: string | null; measurement_set_id: string | null; results: MeasurementResult[] }[];
+  images: { id: string; view: string; captured_at: string; quality_passed: number; override_reason: string | null; source?: "upload" | "import"; measurement_set_id: string | null; results: MeasurementResult[] }[];
   findings: { key: string; value: string | null; entered_by: string; created_at: string }[];
   case_history: RecordOut | null;
   investigations: RecordOut | null;

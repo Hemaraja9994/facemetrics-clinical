@@ -18,7 +18,7 @@ export async function sessionReportContent(sessionId: string): Promise<ReportCon
     .first<Record<string, string | number | null>>();
   if (!s) throw new HttpError(404, "Session not found");
   const [imgs, ms, fs, sessRecs, history] = await Promise.all([
-    db.prepare("SELECT id, view, captured_at, quality_passed, override_reason FROM images WHERE session_id = ? AND deleted_at IS NULL ORDER BY captured_at, id").bind(sessionId).all<Record<string, string | number | null>>(),
+    db.prepare("SELECT id, view, captured_at, quality_passed, override_reason, json_extract(camera_json, '$.source') AS source FROM images WHERE session_id = ? AND deleted_at IS NULL ORDER BY captured_at, id").bind(sessionId).all<Record<string, string | number | null>>(),
     db.prepare(`SELECT m.id, m.image_id, m.results_json FROM measurement_sets m JOIN images i ON i.id = m.image_id
       WHERE i.session_id = ? AND i.deleted_at IS NULL AND m.created_at = (SELECT MAX(created_at) FROM measurement_sets x WHERE x.image_id = m.image_id)`).bind(sessionId).all<{ id: string; image_id: string; results_json: string }>(),
     db.prepare("SELECT key, value, entered_by, created_at FROM findings WHERE session_id = ? ORDER BY created_at, rowid").bind(sessionId).all<{ key: string; value: string | null; entered_by: string; created_at: string }>(),
@@ -34,7 +34,7 @@ export async function sessionReportContent(sessionId: string): Promise<ReportCon
     subject: { id: String(s.subject_id), age_years: s.age_years as number | null, sex: s.sex as string | null, consent_photography: Number(s.consent_photography), consent_research: Number(s.consent_research), consent_publication: Number(s.consent_publication) },
     images: imgs.results.map((i) => {
       const m = msBy.get(String(i.id));
-      return { id: String(i.id), view: String(i.view), captured_at: String(i.captured_at), quality_passed: Number(i.quality_passed), override_reason: i.override_reason as string | null, measurement_set_id: m?.id ?? null, results: m ? JSON.parse(m.results_json) : [] };
+      return { id: String(i.id), view: String(i.view), captured_at: String(i.captured_at), quality_passed: Number(i.quality_passed), override_reason: i.override_reason as string | null, ...photoSource(i.source), measurement_set_id: m?.id ?? null, results: m ? JSON.parse(m.results_json) : [] };
     }),
     findings: [...latestFinding.values()].filter((f) => f.value !== null && f.value !== ""),
     case_history: history ? rec(history) : null,
@@ -61,4 +61,12 @@ export async function buildSessionReport(sessionId: string, viewer: string): Pro
     signoffs: results.map((r) => ({ ...r, changed: r.report_hash !== hash })),
     generated_at: new Date().toISOString(), generated_by: viewer,
   };
+}
+
+/**
+ * Uploaded and imported photos carry their source in the report; live captures carry nothing,
+ * so reports signed before photo upload existed keep the same content and code.
+ */
+function photoSource(v: unknown): { source?: "upload" | "import" } {
+  return v === "upload" || v === "import" ? { source: v } : {};
 }

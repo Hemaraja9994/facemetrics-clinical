@@ -10,10 +10,10 @@ import { formatValue } from "@/components/MeasurementTable";
 import { PageHero } from "@/components/ui";
 import { FileText } from "lucide-react";
 import { ModuleIcon, ViewGlyph } from "@/components/graphics";
-import { formatDateTime } from "@/lib/dates";
+import { formatDate, formatDateTime } from "@/lib/dates";
 import SessionRecords from "@/components/clinical/SessionRecords";
 
-interface Img { id: string; view: ViewId; captured_at: string; quality_passed: number; override_reason: string | null }
+interface Img { id: string; view: ViewId; captured_at: string; quality_passed: number; override_reason: string | null; source: string | null }
 interface Finding { key: string; value: string | null; entered_by: string; created_at: string }
 interface Data { session: { id: string; subject_id: string; module: ModuleId; timepoint: string; days_from_surgery: number | null; procedure: string | null; indication: string | null }; images: Img[]; findings: Finding[]; measurements: Record<string, MeasurementResult[]> }
 
@@ -78,7 +78,9 @@ export default function SessionPage() {
                 ) : <div className="view-empty aspect-[4/3]"><ViewGlyph view={v} className="size-12 opacity-60" /><span>Not captured yet</span></div>}
                 <div className="mt-2 flex items-center justify-between gap-2">
                   <Link href={`/sessions/${id}/capture/${v}`} className="link">{last ? "Retake" : "Capture"}</Link>
-                  {last && <span className={`value-pill ${last.quality_passed ? "conf-good" : "conf-mid"}`}>{last.quality_passed ? "quality passed" : "override"}</span>}
+                  {last && (last.source === "import"
+                    ? <span className="badge-import" title={`Taken ${formatDate(last.captured_at)}`}>Imported, retrospective</span>
+                    : <span className={`value-pill ${last.quality_passed ? "conf-good" : "conf-mid"}`}>{last.source === "upload" ? "uploaded · " : ""}{last.quality_passed ? "quality passed" : "override"}</span>)}
                 </div>
               </div>
             );
