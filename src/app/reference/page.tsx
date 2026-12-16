@@ -3,6 +3,7 @@ import { MODULES } from "@/lib/modules/registry";
 import { INDIAN_REFERENCES, PENDING_SOURCES } from "@/lib/reference/india";
 import { VIEW_TARGETS } from "@/lib/quality/gates";
 import ReferenceEditor from "@/components/ReferenceEditor";
+import PoseGuideExplorer from "@/components/pose/PoseGuideExplorer";
 import { PageHero } from "@/components/ui";
 
 export default function ReferencePage() {
@@ -11,6 +12,7 @@ export default function ReferencePage() {
       <PageHero title="Reference & protocol" />
       <div className="chip-row">
         <a className="chip" href="#standard">Photographic standard</a>
+        <a className="chip" href="#guide3d">3D view guide</a>
         <a className="chip" href="#atlas">Landmark atlas</a>
         {MODULES.map((m) => <a key={m.id} className="chip" href={`#mod-${m.id}`}>{m.name}</a>)}
         <a className="chip" href="#india">Indian reference</a>
@@ -24,6 +26,13 @@ export default function ReferencePage() {
           <tbody>{Object.entries(VIEW_TARGETS).map(([v, t]) => (
             <tr key={v}><td>{v}</td><td>{t.yaw ? `${t.yaw[0]}° to ${t.yaw[1]}°` : "operator"}</td><td>{t.pitchTol !== undefined ? `±${t.pitchTol}° / ±${t.rollTol}°` : "operator"}</td>
               <td>{t.faceHeight ? `${t.faceHeight[0] * 100}–${t.faceHeight[1] * 100}%` : "—"}</td><td>{t.expression}</td><td>{t.meshRequired ? "yes" : "no"}</td></tr>))}</tbody></table></div>
+      </section>
+
+      <section id="guide3d" className="card space-y-2">
+        <h2 className="h2">3D view guide</h2>
+        <p>Pick a view to see the head turn from facing the camera to the standard position. The same guide sits on the capture screen, where it also shows the patient&apos;s current head position for frontal and oblique views.</p>
+        <PoseGuideExplorer />
+        <p className="text-xs text-muted">The 3D head is a computer-made figure built from the MakeHuman base mesh (CC0 public domain). It is not a real person.</p>
       </section>
 
       <section id="atlas" className="card">

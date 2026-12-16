@@ -9,6 +9,9 @@ import { ViewGlyph } from "@/components/graphics";
 import { savePhoto } from "@/lib/client/savePhoto";
 import { VIEW_LABELS } from "@/lib/modules/registry";
 import type { ViewId } from "@/lib/types";
+import dynamic from "next/dynamic";
+
+const PoseGuide3D = dynamic(() => import("@/components/pose/PoseGuide3D"), { ssr: false });
 
 export default function CapturePage() {
   const { id, view } = useParams<{ id: string; view: ViewId }>();
@@ -33,7 +36,15 @@ export default function CapturePage() {
         <button type="button" aria-pressed={mode === "upload"} onClick={() => setMode("upload")}>Upload photo (DSLR)</button>
       </div>
       {err && <p className="rounded-2xl bg-red-50 p-3 text-sm text-red-800">{err}</p>}
-      {mode === "camera" ? <CameraCapture view={view} onCapture={onCapture} /> : <PhotoUpload view={view} onSave={onCapture} />}
+      {mode === "camera" ? <CameraCapture view={view} onCapture={onCapture} /> : (
+        <>
+          <section className="card">
+            <h2 className="h2 mb-2">Position the patient like this</h2>
+            <PoseGuide3D view={view} className="mx-auto max-w-md" />
+          </section>
+          <PhotoUpload view={view} onSave={onCapture} />
+        </>
+      )}
     </div>
   );
 }

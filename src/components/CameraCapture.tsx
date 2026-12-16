@@ -9,6 +9,9 @@ import { VIEW_LABELS } from "@/lib/modules/registry";
 import { detectCard } from "@/lib/calibration/card";
 import { Camera, SwitchCamera } from "lucide-react";
 import { QualityChecklist, QualityMeter } from "@/components/QualityChecklist";
+import dynamic from "next/dynamic";
+
+const PoseGuide3D = dynamic(() => import("@/components/pose/PoseGuide3D"), { ssr: false });
 
 const CAMERA_KEY = "fm.camera";
 const noSubscribe = () => () => {};
@@ -206,7 +209,7 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
         )}
       </div>
 
-      <aside className="card space-y-3">
+      <aside className="card min-w-0 space-y-3">
         <div className="flex gap-2">
           <button onClick={capture} disabled={busy || !report} className={`flex-1 rounded-full px-4 py-3 text-base font-semibold text-white disabled:opacity-50 ${report?.passed ? "bg-emerald-700 hover:bg-emerald-800" : "bg-[#5a5470]"}`}>
             {busy ? "Saving…" : report?.passed ? "Capture" : "Capture anyway…"}
@@ -223,6 +226,10 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
             <span className="mt-1 block font-normal">A DSLR shows here when it is connected by its maker&apos;s webcam software or an HDMI capture card.</span>
           </label>
         )}
+        <details open className="group min-w-0 rounded-2xl">
+          <summary className="cursor-pointer select-none text-sm font-semibold text-brand-deep">3D position guide</summary>
+          <PoseGuide3D view={view} live={report?.pose ?? null} showLive mirrored={mirrored} className="mt-2" />
+        </details>
         {report && <QualityMeter report={report} />}
         {showOverride && !report?.passed && (
           <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm">

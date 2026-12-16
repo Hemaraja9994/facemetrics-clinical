@@ -319,6 +319,7 @@ input[type="radio"] {
 }
 
 .chip:hover { background: #5b30d9; color: #fff; border-color: transparent; }
+.chip[aria-pressed="true"] { background: #5b30d9; color: #fff; border-color: transparent; }
 
 .meter {
   height: 8px;
