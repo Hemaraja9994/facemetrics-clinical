@@ -4,10 +4,13 @@
 interface __BaseEnv_CloudflareEnv {
 	PHOTOS?: R2Bucket;
 	PHOTOS_KV?: KVNamespace;
+	AI?: Ai;
 	DB: D1Database;
 	ASSETS: Fetcher;
 	RETENTION_DAYS_DEFAULT: "3650";
 	ALLOW_DEV_AUTH: string;
+	/** Local development only: use sample AI answers instead of Workers AI. */
+	AI_DEV_SAMPLES?: string;
 	AUTH_MODE?: string;
 	SETUP_CODE?: string;
 	DEV_USER_EMAIL: string;
