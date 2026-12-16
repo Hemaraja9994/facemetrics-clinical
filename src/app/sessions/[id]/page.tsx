@@ -8,8 +8,10 @@ import { MODULE_BY_ID, VIEW_LABELS } from "@/lib/modules/registry";
 import type { MeasurementResult, ModuleId, ViewId } from "@/lib/types";
 import { formatValue } from "@/components/MeasurementTable";
 import { PageHero } from "@/components/ui";
+import { FileText } from "lucide-react";
 import { ModuleIcon, ViewGlyph } from "@/components/graphics";
 import { formatDateTime } from "@/lib/dates";
+import SessionRecords from "@/components/clinical/SessionRecords";
 
 interface Img { id: string; view: ViewId; captured_at: string; quality_passed: number; override_reason: string | null }
 interface Finding { key: string; value: string | null; entered_by: string; created_at: string }
@@ -42,13 +44,24 @@ export default function SessionPage() {
         icon={<ModuleIcon module={mod.id} className="size-7" />}
         title={<>{mod.name} · {d.session.timepoint}{d.session.days_from_surgery !== null ? ` (day ${d.session.days_from_surgery})` : ""}</>}
         subtitle={<>Session <span className="font-mono">{d.session.id}</span> · Subject <Link className="font-semibold underline" href={`/subjects/${d.session.subject_id}`}>{d.session.subject_id}</Link>{d.session.procedure ? ` · ${d.session.procedure}` : ""}</>}
-        actions={<a className="btn-on-dark" href={`/api/sessions/${id}/export`}>Export JSON</a>}
+        actions={<>
+          <Link className="btn-on-dark" href={`/sessions/${id}/report`}><FileText className="size-4" aria-hidden />Report and sign-off</Link>
+          <a className="btn-ghost-dark" href={`/api/sessions/${id}/export`}>Export JSON</a>
+        </>}
       />
+      <nav aria-label="On this page" className="chip-row">
+        <a className="chip" href="#views">Views</a>
+        <a className="chip" href="#findings">Findings</a>
+        <a className="chip" href="#investigations">Investigations</a>
+        <a className="chip" href="#assessment">Assessment</a>
+        <a className="chip" href="#recommendations">Recommendations</a>
+        <a className="chip" href="#notes">Notes and records</a>
+      </nav>
       {mod.status !== "active" && <p className="rounded-2xl bg-amber-50 p-3 text-sm text-amber-900">This module is in <b>{mod.status}</b> status: photographs and findings are recorded, but only some measurements are automated.</p>}
 
       <CaptureProgress sessionId={id} views={mod.views} captured={new Set(d.images.map((i) => i.view))} />
 
-      <section className="card">
+      <section id="views" className="card">
         <h2 className="h2 mb-3">Standard views</h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {mod.views.map((v) => {
@@ -75,7 +88,7 @@ export default function SessionPage() {
 
       <BilateralSummary images={d.images} measurements={d.measurements ?? {}} />
 
-      <section className="card">
+      <section id="findings" className="card">
         <h2 className="h2 mb-1">Surgeon-entered findings</h2>
         <p className="mb-3 text-xs text-muted">Each save is kept with name and time; earlier values remain in the history.</p>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -83,6 +96,8 @@ export default function SessionPage() {
         </div>
         {mod.cautions.length > 0 && <ul className="mt-4 list-disc pl-5 text-xs text-muted">{mod.cautions.map((c) => <li key={c}>{c}</li>)}</ul>}
       </section>
+
+      <SessionRecords sessionId={id} module={mod.id} />
     </div>
   );
 }

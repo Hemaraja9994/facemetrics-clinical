@@ -1,0 +1,60 @@
+/**
+ * Tables added for clinical records, uploads and sign-off (migration 0006).
+ * Kept here as well so the app can create them itself if the deploy did not run migrations.
+ * Every statement is idempotent.
+ */
+export const CLINICAL_SCHEMA: string[] = [
+  `CREATE TABLE IF NOT EXISTS clinical_records (
+    id TEXT PRIMARY KEY,
+    subject_id TEXT NOT NULL REFERENCES subjects(id),
+    session_id TEXT REFERENCES sessions(id),
+    kind TEXT NOT NULL,
+    data_json TEXT NOT NULL,
+    created_by TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    deleted_at TEXT
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_clinical_subject ON clinical_records(subject_id, kind, created_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_clinical_session ON clinical_records(session_id, kind, created_at)`,
+  `CREATE TABLE IF NOT EXISTS attachments (
+    id TEXT PRIMARY KEY,
+    subject_id TEXT NOT NULL REFERENCES subjects(id),
+    session_id TEXT REFERENCES sessions(id),
+    storage_key TEXT NOT NULL,
+    file_name TEXT NOT NULL,
+    mime TEXT NOT NULL,
+    size_bytes INTEGER NOT NULL,
+    sha256 TEXT NOT NULL,
+    extracted_text TEXT,
+    extraction_method TEXT,
+    created_by TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    deleted_at TEXT
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_attachments_subject ON attachments(subject_id, created_at)`,
+  `CREATE TABLE IF NOT EXISTS clinician_profiles (
+    email TEXT PRIMARY KEY REFERENCES users(email),
+    full_name TEXT,
+    designation TEXT,
+    qualifications TEXT,
+    registration_no TEXT,
+    institution TEXT,
+    signature_png TEXT,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
+  `CREATE TABLE IF NOT EXISTS signoffs (
+    id TEXT PRIMARY KEY,
+    session_id TEXT NOT NULL REFERENCES sessions(id),
+    report_hash TEXT NOT NULL,
+    signer_email TEXT NOT NULL,
+    signer_name TEXT NOT NULL,
+    signer_role TEXT NOT NULL,
+    designation TEXT,
+    registration_no TEXT,
+    statement TEXT NOT NULL,
+    signed_at TEXT NOT NULL DEFAULT (datetime('now')),
+    revoked_at TEXT,
+    revoked_reason TEXT
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_signoffs_session ON signoffs(session_id, signed_at)`,
+];
