@@ -1,0 +1,204 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { computeImageStats, evaluateQuality, type NormLm } from "@/lib/quality/gates";
+import type { Landmark, QualityReport, ViewId } from "@/lib/types";
+import { blendshapeMap, getImageLandmarker, getVideoLandmarker } from "@/lib/client/mediapipe";
+import { meshToLandmarks, MODEL_VERSION } from "@/lib/landmarks/fromMesh";
+import { VIEW_LABELS } from "@/lib/modules/registry";
+
+export interface CaptureResult {
+  blob: Blob;
+  width: number;
+  height: number;
+  quality: QualityReport;
+  landmarks: Landmark[];
+  modelVersion: string;
+  overrideReason: string | null;
+  camera: Record<string, unknown>;
+}
+
+/**
+ * Guided photography (App Brief, component 1).
+ * - Live MediaPipe mesh drives pose / distance / centring / expression checks.
+ * - Pixel statistics drive lighting, shadow and blur checks.
+ * - The capture button is enabled only when all required checks pass;
+ *   "Capture anyway" needs a written reason, which is stored in the audit trail.
+ * The stored photo is never mirrored (patient-side convention depends on it).
+ */
+export default function CameraCapture({ view, onCapture }: { view: ViewId; onCapture: (r: CaptureResult) => Promise<void> }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const overlayRef = useRef<HTMLCanvasElement>(null);
+  const statsCanvas = useRef<HTMLCanvasElement | null>(null);
+  const [facing, setFacing] = useState<"environment" | "user">("environment");
+  const [report, setReport] = useState<QualityReport | null>(null);
+  const [status, setStatus] = useState("Starting camera…");
+  const [busy, setBusy] = useState(false);
+  const [override, setOverride] = useState("");
+  const [showOverride, setShowOverride] = useState(false);
+  const lastFace = useRef<NormLm[] | null>(null);
+
+  // Start camera
+  useEffect(() => {
+    let stream: MediaStream | null = null;
+    let cancelled = false;
+    (async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+          audio: false,
+        });
+        if (cancelled) return;
+        const v = videoRef.current!;
+        v.srcObject = stream;
+        await v.play();
+        setStatus("Loading landmark model…");
+        await getVideoLandmarker();
+        setStatus("");
+      } catch (e) {
+        setStatus(`Camera unavailable: ${(e as Error).message}. Allow camera access and use HTTPS.`);
+      }
+    })();
+    return () => { cancelled = true; stream?.getTracks().forEach((t) => t.stop()); };
+  }, [facing]);
+
+  // Analysis loop (~8 fps)
+  useEffect(() => {
+    let raf = 0, last = 0, stop = false;
+    const loop = async (t: number) => {
+      if (stop) return;
+      raf = requestAnimationFrame(loop);
+      const v = videoRef.current;
+      if (!v || v.readyState < 2 || t - last < 120) return;
+      last = t;
+      const lm = await getVideoLandmarker();
+      const res = lm.detectForVideo(v, performance.now());
+      const W = v.videoWidth, H = v.videoHeight;
+      const faces = (res.faceLandmarks ?? []) as NormLm[][];
+      lastFace.current = faces[0] ?? null;
+      // pixel stats on a downscaled frame
+      const sc = (statsCanvas.current ??= document.createElement("canvas"));
+      const k = Math.min(1, 480 / W);
+      sc.width = Math.round(W * k); sc.height = Math.round(H * k);
+      const ctx = sc.getContext("2d", { willReadFrequently: true })!;
+      ctx.drawImage(v, 0, 0, sc.width, sc.height);
+      let stats;
+      const f = faces[0];
+      if (f) {
+        const xs = f.map((p) => p.x * sc.width), ys = f.map((p) => p.y * sc.height);
+        stats = computeImageStats(ctx.getImageData(0, 0, sc.width, sc.height), { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) });
+      } else {
+        stats = computeImageStats(ctx.getImageData(0, 0, sc.width, sc.height), { x0: sc.width * 0.25, y0: sc.height * 0.15, x1: sc.width * 0.75, y1: sc.height * 0.85 });
+      }
+      const r = evaluateQuality({ view, frameW: W, frameH: H, faces, blendshapes: blendshapeMap(res), stats });
+      setReport(r);
+      drawOverlay(overlayRef.current, W, H, f, view);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => { stop = true; cancelAnimationFrame(raf); };
+  }, [view]);
+
+  const capture = useCallback(async () => {
+    const v = videoRef.current;
+    if (!v || !report) return;
+    if (!report.passed && !override.trim()) { setShowOverride(true); return; }
+    setBusy(true);
+    try {
+      const W = v.videoWidth, H = v.videoHeight;
+      const c = document.createElement("canvas");
+      c.width = W; c.height = H;
+      c.getContext("2d")!.drawImage(v, 0, 0, W, H); // raw sensor orientation – NOT mirrored
+      const blob: Blob = await new Promise((ok, err) => c.toBlob((b) => (b ? ok(b) : err(new Error("encode failed"))), "image/jpeg", 0.92));
+      // Full-resolution landmark pass on the still image that will be measured
+      const il = await getImageLandmarker();
+      const res = il.detect(c);
+      const mesh = res.faceLandmarks?.[0] as NormLm[] | undefined;
+      const landmarks = mesh ? meshToLandmarks(mesh, view, W, H, report.pose, report.score) : [];
+      const track = (v.srcObject as MediaStream | null)?.getVideoTracks()[0];
+      const settings = track?.getSettings() ?? {};
+      await onCapture({
+        blob, width: W, height: H, quality: report, landmarks, modelVersion: MODEL_VERSION,
+        overrideReason: report.passed ? null : override.trim(),
+        camera: { facingMode: settings.facingMode, width: settings.width, height: settings.height, frameRate: settings.frameRate, label: track?.label ?? null, userAgent: navigator.userAgent },
+      });
+    } finally {
+      setBusy(false);
+    }
+  }, [report, override, view, onCapture]);
+
+  const failing = report?.checks.filter((c) => !c.passed && c.severity === "required") ?? [];
+  const topHint = failing.find((c) => c.hint)?.hint;
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
+      <div className="relative overflow-hidden rounded-lg bg-black">
+        <video ref={videoRef} playsInline muted className="block w-full" style={{ transform: facing === "user" ? "scaleX(-1)" : undefined }} />
+        <canvas ref={overlayRef} className="pointer-events-none absolute inset-0 h-full w-full" style={{ transform: facing === "user" ? "scaleX(-1)" : undefined }} />
+        <div className="absolute left-0 right-0 top-0 flex items-center justify-between bg-black/60 px-3 py-2 text-sm text-white">
+          <span className="font-semibold">{VIEW_LABELS[view]}</span>
+          <span>{report ? `Quality ${report.score}%` : "…"}</span>
+        </div>
+        {(status || topHint) && (
+          <div className={`absolute bottom-0 left-0 right-0 px-4 py-3 text-center text-lg font-semibold ${status ? "bg-slate-800/80 text-white" : "bg-amber-500/90 text-black"}`}>
+            {status || topHint}
+          </div>
+        )}
+      </div>
+
+      <aside className="space-y-3">
+        <div className="flex gap-2">
+          <button onClick={capture} disabled={busy || !report} className={`flex-1 rounded-md px-4 py-3 text-base font-semibold text-white disabled:opacity-50 ${report?.passed ? "bg-emerald-700 hover:bg-emerald-800" : "bg-slate-500"}`}>
+            {busy ? "Saving…" : report?.passed ? "Capture" : "Capture anyway…"}
+          </button>
+          <button onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))} className="rounded-md border border-slate-300 px-3 text-sm" title="Switch camera">Switch camera</button>
+        </div>
+        {showOverride && !report?.passed && (
+          <div className="rounded-md border border-amber-400 bg-amber-50 p-3 text-sm">
+            <label className="block font-medium">Reason for accepting a photo that failed quality checks (recorded in audit trail)</label>
+            <input value={override} onChange={(e) => setOverride(e.target.value)} className="mt-2 w-full rounded border border-slate-300 px-2 py-1" placeholder="e.g. post-op dressing prevents neutral pose" />
+          </div>
+        )}
+        <ul className="divide-y divide-slate-200 rounded-md border border-slate-200 bg-white text-sm">
+          {(report?.checks ?? []).map((c) => (
+            <li key={c.id} className="flex items-start gap-2 px-3 py-2">
+              <span className={`mt-0.5 inline-block h-3 w-3 shrink-0 rounded-full ${c.passed ? "bg-emerald-600" : c.severity === "required" ? "bg-red-600" : "bg-amber-500"}`} />
+              <span className="flex-1">
+                {c.label}
+                {c.value !== undefined && <span className="ml-1 text-slate-500">({c.value}{c.target ? `; target ${c.target}` : ""})</span>}
+                {!c.passed && c.hint && <span className="block text-slate-700">{c.hint}</span>}
+                {c.passed && c.severity === "advisory" && c.hint && <span className="block text-slate-500">{c.hint}</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="text-xs text-slate-500">Landmark detection runs on this device. Use the rear camera on a tripod at a fixed distance, with a plain background and even, diffuse lighting.</p>
+      </aside>
+    </div>
+  );
+}
+
+/** Face-outline guide, midline and Frankfort-horizontal reference line, plus key detected points. */
+function drawOverlay(canvas: HTMLCanvasElement | null, W: number, H: number, f: NormLm[] | undefined, view: ViewId) {
+  if (!canvas) return;
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d")!;
+  ctx.clearRect(0, 0, W, H);
+  ctx.lineWidth = Math.max(2, W / 600);
+  ctx.setLineDash([12, 10]);
+  ctx.strokeStyle = "rgba(255,255,255,0.85)";
+  if (view.includes("lateral")) {
+    ctx.beginPath(); ctx.ellipse(W / 2, H / 2, H * 0.24, H * 0.32, 0, 0, Math.PI * 2); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.ellipse(W / 2, H / 2, H * 0.22, H * 0.3, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(W / 2, H * 0.15); ctx.lineTo(W / 2, H * 0.85); ctx.stroke();
+  }
+  ctx.strokeStyle = "rgba(56,189,248,0.8)";
+  ctx.beginPath(); ctx.moveTo(W * 0.2, H * 0.44); ctx.lineTo(W * 0.8, H * 0.44); ctx.stroke(); // approx. FH / eye level guide
+  ctx.setLineDash([]);
+  if (!f) return;
+  ctx.fillStyle = "rgba(34,197,94,0.9)";
+  for (const i of [4, 2, 168, 9, 152, 133, 362, 33, 263, 129, 358, 61, 291, 0, 17]) {
+    const p = f[i]; if (!p) continue;
+    ctx.beginPath(); ctx.arc(p.x * W, p.y * H, Math.max(3, W / 400), 0, Math.PI * 2); ctx.fill();
+  }
+}

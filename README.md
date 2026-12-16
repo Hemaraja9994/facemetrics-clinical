@@ -1,36 +1,124 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# FaceMetrics Clinical
 
-## Getting Started
+Standardized facial photodocumentation, quantitative anthropometric analysis, preoperative documentation and longitudinal outcome tracking for facial plastic and reconstructive surgery.
 
-First, run the development server:
+> Outputs are descriptive measurements for clinician interpretation. The app makes no diagnosis or treatment recommendation. Millimetre values are reported **only** when a scale reference is recorded in the photograph.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+**Team:** Dr Vijayalakshmi Subramaniam, Professor, Department of ENT, Yenepoya Medical College, Mangaluru · Dr. Drishti, primary clinical contact · Technical support: Mr. Hemaraja Nayaka S
+
+---
+
+## What is in phase 1
+
+| Area | Status |
+|---|---|
+| Guided photography with live quality gates (pose, Frankfort tilt, distance, centring, lighting, side shadow, blur, expression, eyes open, resolution) and on-screen instructions ("Raise chin slightly", "Move camera 10 cm backward") | Done |
+| On-device landmark detection (MediaPipe Face Landmarker, 478 points) mapped to clinical landmarks, with confidence flags | Done |
+| Clinician landmark correction (drag / place), versioned with a required reason | Done |
+| Calibration by scale reference (ruler in the facial plane) | Done |
+| Rhinoplasty measurement set: frontal, lateral and basal | Done (definitions pending surgeon approval) |
+| Blepharoplasty & brow lift | Preview (8 frontal measures) |
+| Face & neck lift, otoplasty, lip | Planned (photos and findings recorded; measures listed) |
+| Pre/post comparison: landmark registration, displacement vectors, overlay, colour-change (Δa*) map, measurement change table | Done |
+| Subjects (pseudonymous), sessions, timepoints, consent, retention, surgeon-entered findings | Done |
+| Append-only audit trail, JSON / CSV / annotated-image export | Done |
+| PWA (manifest, service worker, installable) + Android packaging notes | Done |
+| Unit tests for geometry, measurements, quality gates and comparison | 44 tests |
+
+## How it works (plain-language overview)
+
+1. **Capture.** The camera screen runs MediaPipe in the browser about 8 times a second. From the face mesh it estimates head rotation, tilt, side tilt, distance and centring; from the pixels it checks brightness, side shadow and blur. The *Capture* button turns green only when every required check passes. A photo that fails can still be taken, but a written reason is required and stored.
+2. **Landmarks.** The full-resolution still is analysed again; mesh points are converted to named clinical landmarks (e.g. mesh vertex 4 → pronasale). Points the model does not cover well, and all profile/basal points (alar crease, supratip, nostril points), are placed by the clinician by clicking.
+3. **Measurements.** A pure calculation layer turns coordinates into angles, ratios and normalised distances. Distances are converted to mm only if calibrated; otherwise they are shown relative to a stated normaliser (e.g. "0.94 × intercanthal distance").
+4. **Review.** Low-confidence points are ringed in red. Every correction creates a new landmark version linked to the previous one, and measurements are recomputed on the server from the saved coordinates.
+5. **Compare.** Follow-up images are aligned to baseline using landmarks that the operation should not move (canthi, glabella, nasion), then changes are shown as vectors, an overlay and a colour-change map. A poor alignment is reported instead of hidden.
+
+## Project layout
+
+```
+src/lib/types.ts               Data model (Landmark, Measurement, Session, Review, Quality)
+src/lib/landmarks/catalog.ts   Landmark atlas + MediaPipe index mapping (MAPPING_VERSION)
+src/lib/landmarks/confidence.ts Heuristic confidence (documented, versioned)
+src/lib/measure/geometry.ts    Angles, distances, midline, Procrustes registration
+src/lib/measure/engine.ts      Measurement engine, calibration rule (PROTOCOL_VERSION)
+src/lib/modules/               Rhinoplasty definitions + module registry (other modules)
+src/lib/quality/gates.ts       Photo quality gates (QUALITY_VERSION)
+src/lib/compare/change.ts      Serial comparison maths
+src/lib/reference/india.ts     Indian reference data (cited, separate from code logic)
+src/lib/server/context.ts      Auth (Cloudflare Access), audit, helpers
+src/app/api/...                REST API (D1 + R2)
+src/app/...                    Pages (dashboard, subjects, sessions, capture, image review, compare, reference, about)
+migrations/                    D1 SQL schema (audit_log is append-only via triggers)
+reference/                     Versioned knowledge base (source documents, summaries, `npm run ref`)
+android/                       Play Store packaging notes, store assets, assetlinks template
+tests/                         Vitest unit tests
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Local development
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Requirements: Node.js 20+.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm install                     # also copies the MediaPipe wasm runtime into public/
+npm test                        # unit tests
+npm run db:migrate:local        # create the local D1 database (SQLite)
+npm run dev                     # http://localhost:3000
+```
 
-## Learn More
+Local sign-in: `.dev.vars` sets `ALLOW_DEV_AUTH=true` and `DEV_USER_EMAIL=dev.surgeon@example.org` (seeded as admin by migration 0002). The camera requires `localhost` or HTTPS.
 
-To learn more about Next.js, take a look at the following resources:
+To run the real Cloudflare runtime locally: `npm run preview`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deploying to Cloudflare (Workers + D1 + R2)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Create a Cloudflare account and log in: `npx wrangler login`
+2. Create the database and bucket:
+   ```bash
+   npx wrangler d1 create facemetrics           # copy the database_id into wrangler.jsonc
+   npx wrangler r2 bucket create facemetrics-photos
+   ```
+3. Apply the schema: `npm run db:migrate:remote`
+4. Add users (roles: `admin`, `surgeon`, `staff`):
+   ```bash
+   npx wrangler d1 execute facemetrics --remote --command \
+     "INSERT INTO users (email, display_name, role) VALUES ('surgeon@yourhospital.org','Dr X','surgeon')"
+   ```
+   Then deactivate the development user: `UPDATE users SET active = 0 WHERE email = 'dev.surgeon@example.org'`.
+5. Deploy: `npm run deploy`
+6. **Protect the site with Cloudflare Access** (Zero Trust → Access → Applications → Self-hosted): add the app's domain, an identity provider (e.g. Google Workspace / One-time PIN to hospital e-mails) and a policy that allows only your staff. The app trusts the `Cf-Access-Authenticated-User-Email` header that Access adds, and additionally requires the user to exist in the `users` table. Keep `ALLOW_DEV_AUTH` = `"false"` in `wrangler.jsonc`.
+7. Optional: custom domain (Workers → your worker → Settings → Domains).
 
-## Deploy on Vercel
+### Environment and bindings
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Name | Type | Purpose |
+|---|---|---|
+| `DB` | D1 binding | Patient records, landmarks, measurements, audit |
+| `PHOTOS` | R2 binding | Photographs (private; served only through `/api/images/:id/file`) |
+| `ALLOW_DEV_AUTH` | var | `"true"` only for local development |
+| `DEV_USER_EMAIL` | var (`.dev.vars`) | Local development identity |
+| `RETENTION_DAYS_DEFAULT` | var | Default retention period for new subjects |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Security headers (CSP, HSTS, no framing, camera allowed for this origin only) are set in `next.config.ts`. Photos are re-encoded from the camera canvas, so they carry no EXIF or GPS data. No image leaves the device for analysis; landmark detection runs locally.
+
+## Android / Google Play
+
+The app is a PWA first. See [android/README.md](android/README.md) for Trusted Web Activity (Bubblewrap) and Capacitor packaging, Digital Asset Links, and store listing placeholders. Store assets are in `android/store-assets/`.
+
+## Clinical and data-protection notes
+
+- **Pseudonymous IDs** (`FM-XXXXXX`) only. Do not enter names, phone numbers or hospital numbers; keep the key that links pseudonym to patient in hospital records.
+- **Consent**: photography consent is required before a subject can be registered or photographed; research and publication consent are recorded separately.
+- **Retention**: each subject has a retention date; deletion removes photos from storage and clears free-text history while keeping the audit trail.
+- **Audit**: every capture, override, landmark correction, measurement computation, finding, export and deletion is logged in an append-only table.
+- Designed with HIPAA-style safeguards and India's Digital Personal Data Protection Act, 2023 in mind; a formal compliance review and institutional ethics approval are still required before clinical use.
+
+## Versioning
+
+Every stored result carries the versions that produced it: `fm-protocol` (formulas), `fm-map` (mesh → landmark mapping), `fm-quality` (gates), `fm-heuristic-conf` (confidence), `fm-ref-india` (reference data) and the model version. Bump the relevant constant whenever a definition changes.
+
+## Known limitations / next steps
+
+- Landmark mapping and pose sign conventions were unit-tested with synthetic geometry; they must be checked on real consented photographs in the pilot (compare against expert annotation; report pixel and calibrated-mm error, intra-/inter-rater agreement).
+- MediaPipe is a frontal-face model: profile and basal landmarks are clinician-placed in this phase. A dedicated profile landmark model is a candidate for phase 2.
+- Indian reference values are from PubMed abstracts only; full-text extraction (with SDs) is pending clinician review (`reference/knowledge/indian-norms.md`).
+- Rhinoplasty formulas follow standard published conventions and await approval by the surgical team; the Measurement Guide does not yet include a rhinoplasty section.

@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "facemetrics-clinical",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "observability": { "enabled": true },
+  // Patient data – D1 (SQL) for records, R2 for photographs. Create with:
+  //   npx wrangler d1 create facemetrics      → paste the id below
+  //   npx wrangler r2 bucket create facemetrics-photos
+  "d1_databases": [
+    { "binding": "DB", "database_name": "facemetrics", "database_id": "REPLACE_WITH_D1_DATABASE_ID", "migrations_dir": "migrations" }
+  ],
+  "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "facemetrics-photos" }],
+  "vars": {
+    // Set to "true" ONLY for local development. In production, identity comes from Cloudflare Access.
+    "ALLOW_DEV_AUTH": "false",
+    "RETENTION_DAYS_DEFAULT": "3650"
+  }
+}
