@@ -18,7 +18,7 @@ export default function Login() {
   const [setupOn, setSetupOn] = useState(false);
 
   useEffect(() => {
-    fetch("/api/auth/setup").then((r) => r.json()).then((d) => setSetupOn(!!d?.enabled)).catch(() => {});
+    fetch("/api/auth/setup").then((r) => r.json() as Promise<{ enabled?: boolean }>).then((d) => setSetupOn(!!d?.enabled)).catch(() => {});
   }, []);
 
   const go = (mustChange: boolean) => {
