@@ -1,4 +1,5 @@
 import { env, handle, HttpError, requireUser } from "@/lib/server/context";
+import { photos } from "@/lib/server/photos";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -9,7 +10,7 @@ export const GET = handle(async (req: Request, { params }: Ctx) => {
   const e = env();
   const img = await e.DB.prepare("SELECT i.r2_key, i.mime FROM images i JOIN sessions s ON s.id = i.session_id JOIN subjects p ON p.id = s.subject_id WHERE i.id = ? AND i.deleted_at IS NULL AND p.deleted_at IS NULL").bind(id).first<{ r2_key: string; mime: string }>();
   if (!img) throw new HttpError(404, "Image not found");
-  const obj = await e.PHOTOS.get(img.r2_key);
-  if (!obj) throw new HttpError(404, "Image file missing");
-  return new Response(obj.body, { headers: { "Content-Type": img.mime, "Cache-Control": "private, max-age=300" } });
+  const body = await photos().get(img.r2_key);
+  if (!body) throw new HttpError(404, "Image file missing");
+  return new Response(body, { headers: { "Content-Type": img.mime, "Cache-Control": "private, max-age=300" } });
 });

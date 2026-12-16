@@ -12,7 +12,10 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "facemetrics", "database_id": "111efacb-0635-4ebf-a17f-31105480699a", "migrations_dir": "migrations" }
   ],
-  "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "facemetrics-photos" }],
+  // Photos: R2 is preferred (enable R2 on the account, then restore this binding):
+  //   "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "facemetrics-photos" }],
+  // Until then photos are stored in Workers KV (free plan, no payment method needed).
+  "kv_namespaces": [{ "binding": "PHOTOS_KV", "id": "e896fe54ccde412e82cf8128a94ec90f" }],
   "vars": {
     // Set to "true" ONLY for local development. In production, identity comes from Cloudflare Access.
     "ALLOW_DEV_AUTH": "false",

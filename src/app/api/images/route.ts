@@ -1,4 +1,5 @@
 import { audit, env, handle, HttpError, newId, requireUser, str } from "@/lib/server/context";
+import { photos } from "@/lib/server/photos";
 import type { ViewId } from "@/lib/types";
 
 const VIEWS: ViewId[] = ["frontal", "frontal_smile", "right_lateral", "left_lateral", "right_oblique", "left_oblique", "basal"];
@@ -30,7 +31,7 @@ export const POST = handle(async (req: Request) => {
 
   const id = newId("IM", 10);
   const key = `sessions/${sessionId}/${id}.${file.type.split("/")[1]}`;
-  await e.PHOTOS.put(key, file.stream(), { httpMetadata: { contentType: file.type }, customMetadata: { sessionId, view } });
+  await photos().put(key, file.stream(), file.type, { sessionId, view });
   await e.DB.prepare(
     `INSERT INTO images (id, session_id, view, r2_key, width, height, mime, captured_at, quality_json, quality_passed, override_reason, camera_json, created_by)
      VALUES (?,?,?,?,?,?,?,datetime('now'),?,?,?,?,?)`)
