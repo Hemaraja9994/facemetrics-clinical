@@ -64,6 +64,8 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
   const [busy, setBusy] = useState(false);
   const [override, setOverride] = useState("");
   const [showOverride, setShowOverride] = useState(false);
+  const [captureErr, setCaptureErr] = useState("");
+  const overrideRef = useRef<HTMLInputElement>(null);
   const lastFace = useRef<NormLm[] | null>(null);
   const [card, setCard] = useState<"none" | "found" | "tilted">("none");
   const cardCanvas = useRef<HTMLCanvasElement | null>(null);
@@ -185,8 +187,14 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
   const capture = useCallback(async () => {
     const v = videoRef.current;
     if (!v || !report) return;
-    if (!report.passed && !override.trim()) { setShowOverride(true); return; }
+    if (!report.passed && !override.trim()) {
+      // Ask for the reason right under the button, where it can be seen on a phone.
+      setShowOverride(true);
+      requestAnimationFrame(() => { overrideRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }); overrideRef.current?.focus(); });
+      return;
+    }
     setBusy(true);
+    setCaptureErr("");
     try {
       const W = v.videoWidth, H = v.videoHeight;
       const c = document.createElement("canvas");
@@ -194,9 +202,9 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
       c.getContext("2d")!.drawImage(v, 0, 0, W, H); // raw sensor orientation – NOT mirrored
       const blob: Blob = await new Promise((ok, err) => c.toBlob((b) => (b ? ok(b) : err(new Error("encode failed"))), "image/jpeg", 0.92));
       // Full-resolution landmark pass on the still image that will be measured
-      const il = await getImageLandmarker();
-      const res = il.detect(c);
-      const mesh = res.faceLandmarks?.[0] as NormLm[] | undefined;
+      // A failed landmark pass still saves the photo; landmarks can then be placed by hand.
+      let mesh: NormLm[] | undefined;
+      try { mesh = (await getImageLandmarker()).detect(c).faceLandmarks?.[0] as NormLm[] | undefined; } catch { mesh = undefined; }
       const landmarks = mesh ? meshToLandmarks(mesh, view, W, H, report.pose, report.score) : [];
       const track = (v.srcObject as MediaStream | null)?.getVideoTracks()[0];
       const settings = track?.getSettings() ?? {};
@@ -205,6 +213,8 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
         overrideReason: report.passed ? null : override.trim(),
         camera: { source: deviceId ? "live_external" : "live", facingMode: settings.facingMode, width: settings.width, height: settings.height, frameRate: settings.frameRate, label: track?.label ?? null, userAgent: navigator.userAgent },
       });
+    } catch (e) {
+      setCaptureErr(`The photo was not saved: ${(e as Error).message}`);
     } finally {
       setBusy(false);
     }
@@ -237,10 +247,19 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
       <aside className="card min-w-0 space-y-3">
         <div className="flex gap-2">
           <button onClick={capture} disabled={busy || !report} className={`flex-1 rounded-full px-4 py-3 text-base font-semibold text-white disabled:opacity-50 ${report?.passed ? "bg-emerald-700 hover:bg-emerald-800" : "bg-[#5a5470]"}`}>
-            {busy ? "Saving…" : report?.passed ? "Capture" : "Capture anyway…"}
+            {busy ? "Saving…" : report?.passed ? "Capture" : showOverride ? "Save with this reason" : "Capture anyway…"}
           </button>
           {!deviceId && <button onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))} className="btn-secondary" title="Switch camera"><SwitchCamera className="size-4" aria-hidden /> Switch camera</button>}
         </div>
+        {showOverride && !report?.passed && (
+          <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm">
+            <label htmlFor="override-reason" className="block font-medium">Why are you saving a photo that failed the quality checks? This is recorded in the audit trail.</label>
+            <input id="override-reason" ref={overrideRef} value={override} onChange={(e) => setOverride(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void capture(); }}
+              className="input mt-2" placeholder="e.g. post-op dressing prevents neutral pose" enterKeyHint="done" />
+            <p className="mt-1.5 text-xs text-muted">Type a reason, then press Save with this reason.</p>
+          </div>
+        )}
+        {captureErr && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm text-red-800">{captureErr}</p>}
         {devices.length > 0 && (
           <label className="block text-xs font-semibold text-muted">
             <span className="mb-1 flex items-center gap-1.5"><Camera className="size-3.5" aria-hidden /> Camera</span>
@@ -260,12 +279,6 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
           <PoseGuide3D view={view} live={report?.pose ?? null} showLive mirrored={mirrored} className="mt-2" />
         </details>
         {report && <QualityMeter report={report} />}
-        {showOverride && !report?.passed && (
-          <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm">
-            <label className="block font-medium">Reason for accepting a photo that failed quality checks (recorded in audit trail)</label>
-            <input value={override} onChange={(e) => setOverride(e.target.value)} className="input mt-2" placeholder="e.g. post-op dressing prevents neutral pose" />
-          </div>
-        )}
         <QualityChecklist report={report} />
         <p className="text-xs text-muted">Landmark detection runs on this device. Use the rear camera on a tripod at a fixed distance, with a plain background and even, diffuse lighting.</p>
       </aside>
