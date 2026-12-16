@@ -15,7 +15,7 @@ export default function About() {
         <h2 className="h2 mb-2">Team</h2>
         <ul className="space-y-2">
           {TEAM.map((m) => (
-            <li key={m.name} className="list-row"><span className={`icon-tile ${m.tone}`} aria-hidden>{m.initials}</span><span><b>{m.name}</b> — {m.role}</span></li>
+            <li key={m.name} className="list-row"><span className={`icon-tile ${m.tone}`} aria-hidden>{m.initials}</span><span><b>{m.name}</b>{m.role ? ` — ${m.role}` : ""}</span></li>
           ))}
         </ul>
       </section>
