@@ -5,18 +5,18 @@ import { REFERENCE_VERSION } from "@/lib/reference/india";
 import { MODEL_VERSION } from "@/lib/landmarks/fromMesh";
 import { CONFIDENCE_METHOD } from "@/lib/landmarks/confidence";
 import { PageHero } from "@/components/ui";
+import { TEAM } from "@/lib/team";
 
 export default function About() {
   return (
     <div className="mx-auto max-w-3xl space-y-5 text-sm leading-6">
       <PageHero title="About FaceMetrics Clinical" subtitle="FaceMetrics Clinical supports standardized facial photodocumentation, quantitative anthropometric analysis, preoperative documentation and longitudinal outcome tracking in facial plastic and reconstructive surgery. It relies on established computer-vision landmark detection, published measurement conventions and clinician review." />
       <section className="card">
-        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-brand">Developed by Dr. Drishti</p>
-        <h2 className="h2 mb-2 mt-1">Team</h2>
+        <h2 className="h2 mb-2">Team</h2>
         <ul className="space-y-2">
-          <li className="list-row"><span className="icon-tile icon-violet" aria-hidden>YS</span><span><b>Dr Vijayalakshmi Subramaniam</b> — Professor</span></li>
-          <li className="list-row"><span className="icon-tile icon-coral" aria-hidden>D</span><span><b>Dr. Drishti</b> — Primary clinical contact</span></li>
-          <li className="list-row"><span className="icon-tile icon-blue" aria-hidden>HN</span><span><b>Mr. Hemaraja Nayaka S</b> — Technical support</span></li>
+          {TEAM.map((m) => (
+            <li key={m.name} className="list-row"><span className={`icon-tile ${m.tone}`} aria-hidden>{m.initials}</span><span><b>{m.name}</b>{m.role ? ` — ${m.role}` : ""}</span></li>
+          ))}
         </ul>
       </section>
       <section className="card">

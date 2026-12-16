@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ScanFace } from "lucide-react";
 import { api } from "@/lib/client/api";
 import { WaveDivider } from "@/components/ui";
+import { TEAM_LINE } from "@/lib/team";
 
 /** Sign-in page, with a one-time "first-time setup" form for the first admin password. */
 export default function Login() {
@@ -47,7 +48,6 @@ export default function Login() {
             <span className="brand-mark" aria-hidden><ScanFace className="size-5" /></span>
             <div>
               <p className="text-sm font-semibold">FaceMetrics</p>
-              <p className="text-xs font-medium text-white/90">Developed by Dr. Drishti</p>
             </div>
           </div>
           <WaveDivider />
@@ -82,7 +82,8 @@ export default function Login() {
           <p className="text-center text-xs text-muted">Forgot your password? Ask your FaceMetrics administrator to reset it.</p>
         </div>
       </div>
-      <p className="relative z-10 mt-6 max-w-md text-center text-xs text-muted">Quantitative documentation for clinician interpretation. Not a diagnostic device. Millimetre values are shown only for calibrated images.</p>
+      <p className="relative z-10 mt-6 max-w-md text-center text-xs font-semibold text-brand-deep">{TEAM_LINE}</p>
+      <p className="relative z-10 mt-1 max-w-md text-center text-xs text-muted">Quantitative documentation for clinician interpretation. Not a diagnostic device. Millimetre values are shown only for calibrated images.</p>
     </div>
   );
 }

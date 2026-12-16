@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { BookOpen, CircleUser, House, IdCard, ScanFace, Users } from "lucide-react";
 import { api } from "@/lib/client/api";
 import { initials } from "@/components/ui";
+import { TEAM_LINE } from "@/lib/team";
 
 interface Me { email: string; displayName: string | null; role: string }
 
@@ -53,7 +54,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5">{children}</main>
       <footer className="app-footer mx-auto w-full max-w-6xl px-4 pt-2 text-center text-xs text-muted">
-        <p className="font-semibold text-brand-deep">Developed by Dr. Drishti</p>
+        <p className="font-semibold text-brand-deep">{TEAM_LINE}</p>
         <p className="mt-1">Quantitative documentation for clinician interpretation. Not a diagnostic device. Millimetre values are shown only for calibrated images.</p>
       </footer>
       <nav className="bottom-nav" aria-label="Primary">
