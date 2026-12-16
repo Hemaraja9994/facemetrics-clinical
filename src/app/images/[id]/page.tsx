@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import LandmarkCanvas from "@/components/LandmarkCanvas";
 import MeasurementTable from "@/components/MeasurementTable";
+import { PageHero } from "@/components/ui";
 import { api, imageUrl } from "@/lib/client/api";
 import { landmarksForView, MAPPING_VERSION } from "@/lib/landmarks/catalog";
 import { evaluate, landmarksToPointMap, scaleCalibration } from "@/lib/measure/engine";
@@ -56,7 +57,7 @@ export default function ImagePage() {
   const view = d?.image.view;
   const mod = d ? MODULE_BY_ID[d.image.module] : null;
   const preview: MeasurementResult[] = useMemo(() => (mod && view ? evaluate(mod.measurements, { view, pts: landmarksToPointMap(lms) }, cal) : []), [mod, view, lms, cal]);
-  if (!d || !mod || !view) return <p className={msg ? "text-red-700" : "text-slate-500"}>{msg || "Loading…"}</p>;
+  if (!d || !mod || !view) return <p className={msg ? "text-red-700" : "text-muted"}>{msg || "Loading…"}</p>;
 
   const quality: QualityReport | null = d.image.quality_json ? JSON.parse(d.image.quality_json) : null;
   const defs = landmarksForView(view);
@@ -141,23 +142,27 @@ export default function ImagePage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="h1">{VIEW_LABELS[view]} · {mod.name}</h1>
-          <p className="text-sm text-slate-600">Subject <Link className="underline" href={`/subjects/${d.image.subject_id}`}>{d.image.subject_id}</Link> · session <Link className="underline" href={`/sessions/${d.image.session_id}`}>{d.image.session_id}</Link> · {d.image.timepoint} · captured {d.image.captured_at}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button className="btn-secondary" onClick={exportCsv}>Export CSV</button>
-          <button className="btn-secondary" onClick={exportAnnotated}>Export annotated image</button>
-          <button className="btn-secondary" onClick={showAudit}>Audit history</button>
-        </div>
+      <PageHero
+        title={<>{VIEW_LABELS[view]} · {mod.name}</>}
+        subtitle={<>Subject <Link className="font-semibold underline" href={`/subjects/${d.image.subject_id}`}>{d.image.subject_id}</Link> · session <Link className="font-semibold underline" href={`/sessions/${d.image.session_id}`}>{d.image.session_id}</Link> · {d.image.timepoint} · captured {d.image.captured_at}</>}
+      />
+      <div className="flex flex-wrap gap-2">
+        <button className="btn-secondary" onClick={exportCsv}>Export CSV</button>
+        <button className="btn-secondary" onClick={exportAnnotated}>Export annotated image</button>
+        <button className="btn-secondary" onClick={showAudit}>Audit history</button>
+      </div>
+      <div className="chip-row">
+        <a className="chip" href="#review">Review</a>
+        <a className="chip" href="#calibration">Calibration</a>
+        <a className="chip" href="#save">Save</a>
+        <a className="chip" href="#measurements">Measurements</a>
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-2">
           <LandmarkCanvas src={imageUrl(id)} width={d.image.width} height={d.image.height} landmarks={lms} editable placing={placing || (calibrating ? "cal" : null)}
             onPlace={place} onMove={move} selected={selected} onSelect={setSelected} extra={calExtra} showLabels={labels} />
-          <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600">
+          <div className="flex flex-wrap items-center gap-4 text-xs text-muted">
             <span><i className="inline-block h-2 w-2 rounded-full bg-emerald-600" /> auto ≥ 0.8</span>
             <span><i className="inline-block h-2 w-2 rounded-full bg-amber-600" /> 0.6–0.8</span>
             <span><i className="inline-block h-2 w-2 rounded-full bg-red-600" /> &lt; 0.6 – review</span>
@@ -167,58 +172,63 @@ export default function ImagePage() {
         </div>
 
         <aside className="space-y-3 text-sm">
-          <div className="card space-y-2">
+          <div id="review" className="card space-y-2">
             <h2 className="h2">Review</h2>
-            {quality && <p>Capture quality: <b>{quality.score}%</b> {d.image.quality_passed ? <span className="text-emerald-700">(passed)</span> : <span className="text-amber-700">(override: {d.image.override_reason})</span>}</p>}
-            {lowConf.length > 0 && <p className="rounded bg-red-50 p-2 text-red-800">{lowConf.length} low-confidence landmark(s) need review: {lowConf.map((l) => `${l.abbreviation} ${l.side !== "midline" ? l.side : ""}`).join(", ")}</p>}
+            {quality && (
+              <div>
+                <p>Capture quality: <b>{quality.score}%</b> {d.image.quality_passed ? <span className="text-emerald-700">(passed)</span> : <span className="text-amber-700">(override: {d.image.override_reason})</span>}</p>
+                <div className="meter mt-2" aria-hidden><span style={{ width: `${Math.max(0, Math.min(100, quality.score))}%` }} /></div>
+              </div>
+            )}
+            {lowConf.length > 0 && <p className="rounded-2xl bg-red-50 p-2 text-red-800">{lowConf.length} low-confidence landmark(s) need review: {lowConf.map((l) => `${l.abbreviation} ${l.side !== "midline" ? l.side : ""}`).join(", ")}</p>}
             {missing.length > 0 && (
               <div>
                 <p className="mb-1">Landmarks to place manually ({missing.length}):</p>
                 <div className="flex flex-wrap gap-1">{missing.map((m) => (
                   <button key={m.id} title={m.definition} onClick={() => { setCalibrating(false); setPlacing(placing === m.id ? null : m.id); }}
-                    className={`rounded border px-2 py-0.5 text-xs ${placing === m.id ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300"}`}>{m.abbreviation}{m.side !== "midline" ? ` ${m.side}` : ""}</button>))}
+                    className={`rounded-full border px-3 py-1 text-xs font-semibold ${placing === m.id ? "border-brand bg-brand text-white" : "border-line bg-white text-brand-deep"}`}>{m.abbreviation}{m.side !== "midline" ? ` ${m.side}` : ""}</button>))}
                 </div>
-                {placing && <p className="mt-1 text-xs text-blue-800">Click the image to place: {defs.find((x) => x.id === placing)?.name} – {defs.find((x) => x.id === placing)?.definition}</p>}
+                {placing && <p className="mt-1 text-xs text-brand-deep">Click the image to place: {defs.find((x) => x.id === placing)?.name} – {defs.find((x) => x.id === placing)?.definition}</p>}
               </div>
             )}
-            {selected && <p className="text-xs text-slate-600">Selected: {lms.find((l) => l.id === selected)?.name} (drag to correct)</p>}
+            {selected && <p className="text-xs text-muted">Selected: {lms.find((l) => l.id === selected)?.name} (drag to correct)</p>}
           </div>
 
-          <div className="card space-y-2">
+          <div id="calibration" className="card space-y-2">
             <h2 className="h2">Calibration</h2>
             <p>Status: <b>{cal.kind === "none" ? "Uncalibrated – ratios and angles only" : `Scale reference (${cal.knownMm} mm, ${cal.mmPerPx.toFixed(4)} mm/px)`}</b></p>
             {!calibrating ? (
               <button className="btn-secondary" onClick={() => { setPlacing(null); setCalPts([]); setCalibrating(true); }}>Set scale from ruler in photo</button>
             ) : (
-              <div className="space-y-2 rounded bg-purple-50 p-2">
+              <div className="space-y-2 rounded-2xl bg-[#f6f3fc] p-3">
                 <p className="text-xs">Click two points on a ruler held in the facial plane, then enter the true distance.</p>
                 <div className="flex items-center gap-2"><input className="input w-24" type="number" value={calMm} onChange={(e) => setCalMm(e.target.value)} /> mm
                   <button className="btn-primary" onClick={applyCalibration}>Apply</button><button className="btn-secondary" onClick={() => setCalibrating(false)}>Cancel</button></div>
               </div>
             )}
-            {cal.kind !== "none" && <button className="text-xs underline" onClick={() => setCal({ kind: "none" })}>Remove calibration</button>}
+            {cal.kind !== "none" && <button className="link text-xs" onClick={() => setCal({ kind: "none" })}>Remove calibration</button>}
           </div>
 
-          <div className="card space-y-2">
+          <div id="save" className="card space-y-2">
             <h2 className="h2">Save</h2>
             {dirty && <input className="input" placeholder="Reason for correction (required)" value={reason} onChange={(e) => setReason(e.target.value)} />}
             <button className="btn-primary w-full" onClick={save}>{dirty ? "Save corrected landmarks & measurements" : "Save measurements"}</button>
-            {msg && <p className="text-xs text-slate-700">{msg}</p>}
-            <details className="text-xs text-slate-600"><summary>Landmark versions ({d.landmarkSets.length})</summary>
+            {msg && <p className="text-xs text-ink">{msg}</p>}
+            <details className="text-xs text-muted"><summary>Landmark versions ({d.landmarkSets.length})</summary>
               <ul className="mt-1 space-y-1">{d.landmarkSets.map((s) => <li key={s.id}>{s.created_at} · {s.source} · {s.created_by}{s.reason ? ` · “${s.reason}”` : ""}</li>)}</ul>
             </details>
           </div>
         </aside>
       </div>
 
-      <section className="card">
+      <section id="measurements" className="card">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 className="h2">Measurements {dirty && <span className="text-xs font-normal text-amber-700">(live preview – not yet saved)</span>}</h2>
-          <label className="text-xs text-slate-600">Reference population{" "}
+          <label className="text-xs text-muted">Reference population{" "}
             <select className="input inline-block w-auto" value={population} onChange={(e) => setPopulation(e.target.value)}>
               <option value="">All loaded (Indian default)</option>{populations(refs).map((p) => <option key={p}>{p}</option>)}
             </select></label></div>
         <MeasurementTable results={preview} sex={sex} extraRefs={refs} population={population || undefined} />
-        {mod.planned.length > 0 && <p className="mt-3 text-xs text-slate-500">Not yet automated (record as findings): {mod.planned.join("; ")}.</p>}
+        {mod.planned.length > 0 && <p className="mt-3 text-xs text-muted">Not yet automated (record as findings): {mod.planned.join("; ")}.</p>}
       </section>
 
       {auditRows && (

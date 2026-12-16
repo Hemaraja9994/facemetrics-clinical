@@ -31,7 +31,7 @@ export default function LandmarkCanvas(props: {
   };
 
   return (
-    <svg ref={svgRef} viewBox={`0 0 ${width} ${height}`} className={`block h-auto w-full touch-none select-none rounded-lg bg-black ${placing ? "cursor-crosshair" : ""}`}
+    <svg ref={svgRef} viewBox={`0 0 ${width} ${height}`} className={`block h-auto w-full touch-none select-none rounded-[20px] bg-black shadow-[0_12px_32px_rgba(76,60,196,0.12)] ${placing ? "cursor-crosshair" : ""}`}
       onPointerDown={(e) => { if (placing && onPlace) onPlace(toImg(e)); }}
       onPointerMove={(e) => { if (drag && onMove) onMove(drag, toImg(e)); }}
       onPointerUp={() => setDrag(null)} onPointerLeave={() => setDrag(null)}>

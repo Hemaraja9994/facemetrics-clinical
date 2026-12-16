@@ -27,9 +27,9 @@ export default function ReferenceEditor() {
     await api(`/api/references/${id}`, { method: "DELETE", json: { reason } }); load();
   }
   return (
-    <section className="card space-y-3">
+    <section id="editor" className="card space-y-3">
       <h2 className="h2">Clinician-entered reference values</h2>
-      <p className="text-xs text-slate-500">Enter values only from a cited source, measured with a comparable method (photogrammetric vs. direct). Units must match the app: degrees, ratio, % or mm (mm values are compared only with calibrated photographs).</p>
+      <p className="text-xs text-muted">Enter values only from a cited source, measured with a comparable method (photogrammetric vs. direct). Units must match the app: degrees, ratio, % or mm (mm values are compared only with calibrated photographs).</p>
       <form onSubmit={add} className="grid gap-2 text-xs sm:grid-cols-6">
         <select className="input sm:col-span-2" value={f.measurement_id} onChange={(e) => setF({ ...f, measurement_id: e.target.value })}>{ALL_MEASURES.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
         <input className="input sm:col-span-2" placeholder="Population (e.g. South India, adults 18–30)" value={f.population} onChange={(e) => setF({ ...f, population: e.target.value })} />
@@ -44,12 +44,12 @@ export default function ReferenceEditor() {
         <button className="btn-primary sm:col-span-6">Add reference value</button>
       </form>
       {err && <p className="text-xs text-red-700">{err}</p>}
-      <table className="w-full text-xs"><thead className="text-left uppercase text-slate-500"><tr><th>Measurement</th><th>Population</th><th>Sex</th><th>Mean ± SD</th><th>n</th><th>Source</th><th></th></tr></thead>
+      <div className="overflow-x-auto"><table className="data-table data-table-compact"><thead><tr><th>Measurement</th><th>Population</th><th>Sex</th><th>Mean ± SD</th><th>n</th><th>Source</th><th></th></tr></thead>
         <tbody>{rows.map((r) => (
-          <tr key={r.id} className="border-t border-slate-100"><td className="py-1">{r.measurement_id}</td><td>{r.population}</td><td>{r.sex}</td><td>{r.mean}{r.sd ? ` ± ${r.sd}` : ""} {r.unit}</td><td>{r.n ?? ""}</td>
-            <td>{r.doi ? <a className="underline" href={`https://doi.org/${r.doi}`} target="_blank" rel="noreferrer">{r.citation}</a> : r.citation}</td>
-            <td><button className="underline" onClick={() => retire(r.id)}>retire</button></td></tr>))}
-        </tbody></table>
+          <tr key={r.id}><td>{r.measurement_id}</td><td>{r.population}</td><td>{r.sex}</td><td><span className="value-pill">{r.mean}{r.sd ? ` ± ${r.sd}` : ""} {r.unit}</span></td><td>{r.n ?? ""}</td>
+            <td>{r.doi ? <a className="link" href={`https://doi.org/${r.doi}`} target="_blank" rel="noreferrer">{r.citation}</a> : r.citation}</td>
+            <td><button className="link" onClick={() => retire(r.id)}>retire</button></td></tr>))}
+        </tbody></table></div>
     </section>
   );
 }
