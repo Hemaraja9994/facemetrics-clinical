@@ -2,28 +2,61 @@
 
 import type { MeasurementResult, ReferenceRange } from "@/lib/types";
 import { findReferences } from "@/lib/reference/india";
+import { LANDMARK_BY_ID } from "@/lib/landmarks/catalog";
 
 const FLAG_TEXT: Record<string, string> = {
-  uncalibrated_mm_suppressed: "mm hidden – no calibration",
+  uncalibrated_mm_suppressed: "no mm yet – set a scale",
+  estimated_scale: "mm estimated",
   requires_natural_head_position_or_FH_level: "depends on head position",
-  trichion_is_mesh_surrogate_place_hairline_manually: "Tr* is approximate – place hairline",
-  facial_width_is_mesh_surrogate: "face width is a mesh surrogate",
-  corneal_reflex_protocol_required: "corneal reflex protocol required",
-  not_computable: "not computable",
-  gonion_is_contour_surrogate: "gonion is a contour surrogate",
-  "2D_projection_prominence_best_with_calibrated_3D": "2D projection – 3D preferred",
+  trichion_is_mesh_surrogate_place_hairline_manually: "hairline guessed – place Tr by hand",
+  facial_width_is_mesh_surrogate: "face width estimated from the face outline",
+  corneal_reflex_protocol_required: "needs the corneal light-reflex photo",
+  not_computable: "could not be worked out",
+  gonion_is_contour_surrogate: "jaw angle point estimated from the outline",
+  "2D_projection_prominence_best_with_calibrated_3D": "flat photo – a 3D scan is more exact",
+  clinician_measured: "measured by you",
 };
 
+const abbr = (id: string) => { const d = LANDMARK_BY_ID[id]; return d ? `${d.abbreviation}${d.side !== "midline" ? ` ${d.side}` : ""}` : id; };
+
 export function flagText(f: string) {
-  if (f.startsWith("low_confidence_landmark:")) return `low-confidence point ${f.split(":")[1]}`;
-  if (f.startsWith("missing_landmark:")) return `missing ${f.split(":")[1]}`;
-  return FLAG_TEXT[f] ?? f;
+  if (f.startsWith("low_confidence_landmark:")) return `check point ${abbr(f.split(":")[1])}`;
+  if (f.startsWith("missing_landmark:")) return `place point ${abbr(f.split(":")[1])}`;
+  return FLAG_TEXT[f] ?? f.replace(/_/g, " ");
 }
 
+const isEstimated = (r: MeasurementResult) => r.flags.includes("estimated_scale");
+
+/** One-line value for reports and lists. */
 export function formatValue(r: MeasurementResult): string {
-  if (r.value === null) return r.normalised ? `${r.normalised.value.toFixed(3)} × ${r.normalised.by}` : "—";
-  const v = r.unit === "deg" ? `${r.value.toFixed(1)}°` : r.unit === "mm" ? `${r.value.toFixed(1)} mm` : r.unit === "%" ? `${r.value.toFixed(1)} %` : r.value.toFixed(3);
-  return v;
+  if (r.value === null) return r.normalised ? `${r.normalised.value.toFixed(2)} × ${r.normalised.by} (no mm scale)` : "—";
+  if (r.unit === "mm") return `${isEstimated(r) ? "≈ " : ""}${r.value.toFixed(1)} mm${isEstimated(r) ? " (est.)" : ""}`;
+  return r.unit === "deg" ? `${r.value.toFixed(1)}°` : r.unit === "%" ? `${r.value.toFixed(1)} %` : r.value.toFixed(3);
+}
+
+/** Main value and a smaller second line (the ratio, or why there are no mm). */
+export function valueParts(r: MeasurementResult): { main: string; sub?: string } {
+  const ratio = r.normalised ? `${r.normalised.value.toFixed(2)} × ${r.normalised.by}` : undefined;
+  if (r.value === null && r.unit === "mm") return { main: "Set scale to see mm", sub: ratio ? `For now: ${ratio}` : undefined };
+  if (r.value === null) return { main: "—" };
+  return { main: formatValue(r).replace(" (est.)", ""), sub: r.unit === "mm" ? [isEstimated(r) ? "estimated scale" : "", ratio ? `= ${ratio}` : ""].filter(Boolean).join(" · ") || undefined : undefined };
+}
+
+const RELIABILITY = (c: number) => (c < 0.6 ? { cls: "conf-low", text: "Review points" } : c < 0.8 ? { cls: "conf-mid", text: "Check points" } : { cls: "conf-good", text: "Reliable" });
+
+/** Short plain explanation shown above the measurements. */
+export function NumbersExplainer() {
+  return (
+    <details className="mb-3 rounded-2xl bg-[#f6f3fc] p-3 text-xs text-ink">
+      <summary className="cursor-pointer font-semibold text-brand-deep">What these numbers mean</summary>
+      <ul className="mt-2 list-disc space-y-1.5 pl-4">
+        <li><b>mm</b> are real millimetres. A photo has no size of its own, so the app needs a scale first: the printed card or a ruler in the photo, one caliper reading on the patient, or an estimate from the iris (about 11.7 mm across in adults). Values marked <b>≈ … (est.)</b> come from an estimated scale and can be off by several percent.</li>
+        <li><b>Angles (°)</b> and <b>ratios</b> need no scale and are shown straight away. Before a scale is set, each distance is also shown as a multiple of another distance on the same face, for example 0.95 × the inner-eye-corner width.</li>
+        <li><b>Reference</b> values are published averages (mean ± SD) from Indian adults, with the source linked. The bar shows where this patient sits: the dark band is ± 1 SD, the light band ± 2 SD. They describe a population; they are not a surgical target.</li>
+        <li><b>Reliable / Check points / Review points</b> tell you how sure the automatic point finder is about the points behind that number. Drag a point to correct it; corrected points count as reliable.</li>
+      </ul>
+    </details>
+  );
 }
 
 /** Value against the loaded reference (mean ± 1 SD dark band, ± 2 SD light band). Descriptive only, never an "ideal". */
@@ -43,13 +76,13 @@ export function RefGauge({ value, mean, sd }: { value: number; mean: number; sd:
 
 const SIDE_TEXT: Record<string, string> = { R: "Right", L: "Left", midline: "Midline", bilateral: "Both sides" };
 
-export default function MeasurementTable({ results, sex, extraRefs = [], population, activeId = null, onActivate }: { results: MeasurementResult[]; sex?: "M" | "F"; extraRefs?: ReferenceRange[]; population?: string; activeId?: string | null; onActivate?: (id: string | null) => void }) {
-  if (!results.length) return <p className="text-sm text-muted">No measurements for this view yet.</p>;
+export default function MeasurementTable({ results, sex, extraRefs = [], population, activeId = null, onActivate, emptyText }: { results: MeasurementResult[]; sex?: "M" | "F"; extraRefs?: ReferenceRange[]; population?: string; activeId?: string | null; onActivate?: (id: string | null) => void; emptyText?: string }) {
+  if (!results.length) return <p className="text-sm text-muted">{emptyText ?? "No measurements for this view yet."}</p>;
   const rows = results.map((r) => {
     const all = findReferences(r.id, sex, extraRefs, population);
     const refs = r.value === null ? [] : all.filter((x) => x.unit === r.unit);
     const needsCal = r.value === null && r.unit === "mm" && all.length > 0;
-    const conf = r.confidence < 0.6 ? "conf-low" : r.confidence < 0.8 ? "conf-mid" : "conf-good";
+    const conf = RELIABILITY(r.confidence);
     const gaugeRef = r.value !== null ? refs.find((x) => x.mean !== undefined && x.sd) : undefined;
     return { r, refs, needsCal, conf, gaugeRef };
   });
@@ -70,8 +103,8 @@ export default function MeasurementTable({ results, sex, extraRefs = [], populat
                 <div className="mt-0.5 text-[11px] text-muted">{SIDE_TEXT[r.side] ?? r.side} · {r.formula}</div>
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">
-                <span className="value-pill text-[0.8rem]">{formatValue(r)}</span>
-                <span className={`value-pill ${conf}`} title="Confidence">conf {r.confidence.toFixed(2)}</span>
+                <Value r={r} />
+                <span className={`value-pill ${conf.cls}`} title={`Point finder confidence ${r.confidence.toFixed(2)}`}>{conf.text}</span>
               </div>
             </button>
             {gaugeRef && (
@@ -81,7 +114,8 @@ export default function MeasurementTable({ results, sex, extraRefs = [], populat
               </div>
             )}
             {!gaugeRef && refs.length > 0 && <div className="mt-2 text-[11px] text-muted">Indian reference (descriptive): {refText(refs[0], r)}</div>}
-            {needsCal && <div className="mt-2 text-[11px] text-muted">Reference available after calibration</div>}
+            {needsCal && <div className="mt-2 text-[11px] text-muted">A published Indian reference exists. Set a scale to compare in mm.</div>}
+            {!needsCal && !refs.length && r.value !== null && !r.id.startsWith("custom_") && <div className="mt-2 text-[11px] text-muted">No published Indian reference yet.</div>}
             {r.flags.length > 0 && <div className="mt-2 flex flex-wrap gap-1">{r.flags.map((f) => <span key={f} className="value-pill conf-mid">{flagText(f)}</span>)}</div>}
           </div>
         ))}
@@ -91,19 +125,19 @@ export default function MeasurementTable({ results, sex, extraRefs = [], populat
       <div className="hidden overflow-x-auto @3xl:block">
         <table className="data-table">
           <thead>
-            <tr><th>Measurement</th><th>Side</th><th>Value</th><th>Conf.</th><th>Indian reference (descriptive)</th><th>Flags</th></tr>
+            <tr><th>Measurement</th><th>Side</th><th>Value</th><th>Points</th><th>Indian reference (descriptive)</th><th>Notes</th></tr>
           </thead>
           <tbody>
             {rows.map(({ r, refs, needsCal, conf, gaugeRef }) => (
               <tr key={r.id} aria-selected={activeId === r.id} className={onActivate ? "cursor-pointer" : ""} onClick={() => toggle(r.id)}>
                 <td><div className="font-semibold">{r.name}</div><div className="text-xs text-muted">{r.formula}</div></td>
-                <td>{r.side}</td>
-                <td className="font-mono"><span className="value-pill">{formatValue(r)}</span></td>
-                <td className="font-mono"><span className={`value-pill ${conf}`}>{r.confidence.toFixed(2)}</span></td>
+                <td>{SIDE_TEXT[r.side] ?? r.side}</td>
+                <td><Value r={r} /></td>
+                <td><span className={`value-pill ${conf.cls}`} title={`Point finder confidence ${r.confidence.toFixed(2)}`}>{conf.text}</span></td>
                 <td className="text-xs">
                   {gaugeRef && <div className="mb-1.5 max-w-[220px]"><RefGauge value={r.value!} mean={gaugeRef.mean!} sd={gaugeRef.sd!} /></div>}
                   {refs.length ? refs.map((x, i) => <div key={i}>{refText(x, r)}</div>)
-                    : needsCal ? <span className="text-muted">available after calibration</span> : <span className="text-muted">none loaded</span>}
+                    : needsCal ? <span className="text-muted">Published reference exists; set a scale to compare in mm</span> : r.id.startsWith("custom_") ? null : <span className="text-muted">No published Indian reference yet</span>}
                 </td>
                 <td className="text-xs">{r.flags.map((f) => <span key={f} className="value-pill conf-mid mr-1">{flagText(f)}</span>)}</td>
               </tr>
@@ -112,5 +146,15 @@ export default function MeasurementTable({ results, sex, extraRefs = [], populat
         </table>
       </div>
     </div>
+  );
+}
+
+function Value({ r }: { r: MeasurementResult }) {
+  const { main, sub } = valueParts(r);
+  return (
+    <span className="inline-flex flex-col items-end gap-0.5 text-right @3xl:items-start @3xl:text-left">
+      <span className={`value-pill text-[0.8rem] ${r.value === null && r.unit === "mm" ? "opacity-80" : ""}`}>{main}</span>
+      {sub && <span className="text-[10.5px] leading-tight text-muted">{sub}</span>}
+    </span>
   );
 }
