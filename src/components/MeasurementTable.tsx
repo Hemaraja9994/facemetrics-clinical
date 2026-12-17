@@ -94,7 +94,7 @@ export default function MeasurementTable({ results, sex, extraRefs = [], populat
     const pos = rangePosition(r.value, x);
     const where = x.book ?? (x.source.doi ? null : x.source.citation);
     return (
-      <>{x.kind === "ideal" ? "Aesthetic ideal " : ""}<b className="font-semibold text-ink">{refValueText(x)}</b>{z}{pos ? ` (${POS_TEXT[pos]})` : ""} · {x.sex === "all" ? "both sexes" : x.sex === "M" ? "men" : "women"}{x.kind === "ideal" ? "" : `, ${x.population}`} · {where && <span>{where}</span>}{where && x.source.doi ? " · " : ""}{x.source.doi ? <a className="link" href={`https://doi.org/${x.source.doi}`} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>{x.book ? "book" : "source"}</a> : null}</>
+      <>{x.kind === "ideal" ? "Aesthetic ideal " : ""}<b className="font-semibold text-ink">{refValueText(x)}</b>{z}{pos ? ` (${POS_TEXT[pos]})` : ""} · {x.sex === "all" ? "both sexes" : x.sex === "M" ? "men" : "women"}{x.kind === "ideal" ? "" : `, ${x.population}`} · {where && <span>{where}</span>}{where && x.source.doi ? " · " : ""}{x.source.doi ? <a className="link" href={`https://doi.org/${x.source.doi}`} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>{/^10\.1007\/978-/.test(x.source.doi) ? "book" : "paper"}</a> : null}</>
     );
   };
 
