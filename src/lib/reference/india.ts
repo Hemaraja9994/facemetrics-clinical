@@ -12,7 +12,55 @@ import type { ReferenceRange } from "../types";
  * Measurements with no row here show "No published Indian reference yet".
  * Add new rows via the Reference page (clinician_entered) or a reviewed PR.
  */
-export const REFERENCE_VERSION = "fm-ref-india-0.3.0";
+export const REFERENCE_VERSION = "fm-ref-india-0.4.0";
+
+/* Textbook values shared by Dr Drishti (read from the books themselves, Dec 2026). */
+const GHAISAS = {
+  verified: "textbook" as const,
+  kind: "norm" as const,
+  source: {
+    citation: "Ghaisas V. Indian Ethnic Rhinoplasty: A Surgical Guide. Singapore: Springer; 2021.",
+    doi: "10.1007/978-981-16-2478-0",
+  },
+};
+const DANIEL = {
+  population: "Aesthetic ideal (textbook)",
+  verified: "textbook" as const,
+  kind: "ideal" as const,
+  n: undefined,
+  source: {
+    citation: "Daniel RK. Mastering Rhinoplasty. 2nd ed. Berlin, Heidelberg: Springer-Verlag; 2010. ISBN 978-3-642-01401-7.",
+    doi: "",
+  },
+};
+
+/** Values from the reference books, labelled by book, chapter and page. */
+export const BOOK_REFERENCES: ReferenceRange[] = [
+  // Ghaisas – Indian Ethnic Rhinoplasty (Indian values first)
+  { measurementId: "nasal_index_frontal", population: "India (all regions)", sex: "all", mean: 72.81, sd: 7.29, unit: "%",
+    method: "Textbook summary of Indian anthropometric studies; mesorrhine 70–85", book: "Ghaisas 2021, Ch. 2, p. 10", ...GHAISAS },
+  { measurementId: "nasal_length_frontal", population: "North India", sex: "all", mean: 50.48, unit: "mm", n: 1000,
+    method: "Direct anthropometry, 1000 noses from 5 regions (Mehta & Srivastava 2017, as cited); this is the North Indian mean", book: "Ghaisas 2021, Ch. 2, pp. 4–5", ...GHAISAS },
+  { measurementId: "nasal_width", population: "North India", sex: "all", mean: 36.59, unit: "mm", n: 1000,
+    method: "Direct anthropometry, 1000 noses from 5 regions (Mehta & Srivastava 2017, as cited); this is the North Indian mean", book: "Ghaisas 2021, Ch. 2, pp. 4–5", ...GHAISAS },
+  { measurementId: "nasofrontal_angle", population: "Indian noses (author's clinical norm)", sex: "all", mean: 130, unit: "deg",
+    method: "Surgeon's clinical norm for Indian patients (\"around 130 degrees\")", book: "Ghaisas 2021, Ch. 3, pp. 17, 19", ...GHAISAS },
+  { measurementId: "nasolabial_angle", population: "Indian noses (author's clinical norm)", sex: "M", low: 90, high: 95, unit: "deg",
+    method: "Surgeon's clinical norm for Indian patients", book: "Ghaisas 2021, Ch. 3, p. 19", ...GHAISAS },
+  { measurementId: "nasolabial_angle", population: "Indian noses (author's clinical norm)", sex: "F", low: 100, high: 110, unit: "deg",
+    method: "Surgeon's clinical norm for Indian patients", book: "Ghaisas 2021, Ch. 3, p. 19", ...GHAISAS },
+  { measurementId: "nasofacial_angle", population: "Indian noses (author's clinical norm)", sex: "all", low: 30, high: 40, unit: "deg",
+    method: "Surgeon's clinical norm for Indian patients", book: "Ghaisas 2021, Ch. 3, p. 19", ...GHAISAS },
+  // Daniel – Mastering Rhinoplasty (aesthetic ideals)
+  { measurementId: "nasofacial_angle", sex: "F", mean: 34, unit: "deg", method: "Classical art standard, measured from a vertical through the ideal nasion to the tip",
+    book: "Daniel 2010, Ch. 3, p. 72", ...DANIEL },
+  { measurementId: "nasofacial_angle", sex: "M", mean: 36, unit: "deg", method: "Classical art standard, measured from a vertical through the ideal nasion to the tip",
+    book: "Daniel 2010, Ch. 3, p. 72", ...DANIEL },
+  { measurementId: "nasal_length_midface_ratio", sex: "all", mean: 0.67, unit: "ratio",
+    method: "Ideal nasal length N–Ti = 0.67 × midfacial height (the book's midfacial height ends at the alar base; the app uses G–Sn)", book: "Daniel 2010, Ch. 2, p. 50 (Fig. 2.19)", ...DANIEL },
+  { measurementId: "alar_intercanthal_ratio", sex: "all", high: 1, unit: "ratio",
+    method: "Alar width (Al–Al) should not exceed the intercanthal width (En–En)", book: "Daniel 2010, Ch. 2, p. 42", ...DANIEL },
+];
 
 const LINGAYAT = {
   population: "South India (Lingayat, Mysuru), adults 20+",
@@ -69,11 +117,28 @@ export function rowToRange(r: ReferenceRow): ReferenceRange {
  * optionally restricted to one population (multi-population selector).
  */
 export function findReferences(measurementId: string, sex?: "M" | "F", extra: ReferenceRange[] = [], population?: string): ReferenceRange[] {
-  return [...INDIAN_REFERENCES, ...extra].filter((r) => r.measurementId === measurementId && (!sex || r.sex === sex || r.sex === "all") && (!population || r.population === population));
+  return [...INDIAN_REFERENCES, ...BOOK_REFERENCES, ...extra].filter((r) => r.measurementId === measurementId && (!sex || r.sex === sex || r.sex === "all") && (!population || r.population === population));
 }
 
 export function populations(extra: ReferenceRange[] = []): string[] {
-  return [...new Set([...INDIAN_REFERENCES, ...extra].map((r) => r.population))].sort();
+  return [...new Set([...INDIAN_REFERENCES, ...BOOK_REFERENCES, ...extra].map((r) => r.population))].sort();
+}
+
+/** Where a value sits against a published range: "below", "within" or "above". Null when the row has no range. */
+export function rangePosition(value: number | null, ref: ReferenceRange): "below" | "within" | "above" | null {
+  if (value === null || (ref.low === undefined && ref.high === undefined)) return null;
+  if (ref.low !== undefined && value < ref.low) return "below";
+  if (ref.high !== undefined && value > ref.high) return "above";
+  return "within";
+}
+
+/** The reference value as plain text: "72.81 ± 7.29 %", "90–95°", "≤ 1". */
+export function refValueText(ref: ReferenceRange): string {
+  const u = ref.unit === "deg" ? "°" : ref.unit === "ratio" ? "" : ` ${ref.unit}`;
+  if (ref.low !== undefined && ref.high !== undefined) return `${ref.low}–${ref.high}${u}`;
+  if (ref.high !== undefined) return `≤ ${ref.high}${u}`;
+  if (ref.low !== undefined) return `≥ ${ref.low}${u}`;
+  return `${ref.mean}${ref.sd ? ` ± ${ref.sd}` : ""}${u}`;
 }
 
 /** Descriptive z-score (only when mean and SD exist and units match). Never a diagnosis. */

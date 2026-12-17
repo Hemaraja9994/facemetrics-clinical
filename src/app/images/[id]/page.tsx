@@ -314,7 +314,7 @@ export default function ImagePage() {
         <a className="chip" href="#measurements">Measurements</a>
       </div></div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(340px,1fr)] xl:gap-6">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(340px,1fr)] xl:gap-6">
         <div className="space-y-2.5 lg:sticky lg:top-[84px]">
           <LandmarkCanvas src={imageUrl(id)} width={d.image.width} height={d.image.height} landmarks={shownLms} editable placing={placing || (calibrating ? "cal" : measuring ? "measure" : null)}
             onPlace={place} onMove={move} selected={selected} onSelect={setSelected} extra={calExtra} showLabels={labels} showPoints={points}
@@ -442,8 +442,8 @@ export default function ImagePage() {
       <section id="measurements" className="card">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 className="h2">Measurements {dirty && <span className="text-xs font-normal text-amber-700">(live preview – not yet saved)</span>}</h2>
           <label className="text-xs text-muted">Reference population{" "}
-            <select className="input inline-block w-auto" value={population} onChange={(e) => setPopulation(e.target.value)}>
-              <option value="">All loaded (Indian default)</option>{populations(refs).map((p) => <option key={p}>{p}</option>)}
+            <select className="input inline-block w-auto max-w-full" value={population} onChange={(e) => setPopulation(e.target.value)}>
+              <option value="">All references</option>{populations(refs).map((p) => <option key={p}>{p}</option>)}
             </select></label></div>
         {preview.length > 0 && <NumbersExplainer />}
         <MeasurementTable results={preview} sex={sex} extraRefs={refs} population={population || undefined} activeId={activeM} onActivate={setActiveM}

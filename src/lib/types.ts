@@ -130,7 +130,14 @@ export interface ReferenceRange {
   method: string; // e.g. "2D photogrammetry"
   n?: number;
   source: { citation: string; doi: string };
-  verified: "abstract" | "full_text" | "clinician_entered";
+  verified: "abstract" | "full_text" | "clinician_entered" | "textbook";
+  /** Published range (e.g. 90–95°) when the source gives a range, not a mean. Either end may be open. */
+  low?: number;
+  high?: number;
+  /** Short label naming the book, chapter and page, shown beside the value. */
+  book?: string;
+  /** "norm" = measured in a population; "ideal" = an aesthetic target from a surgical text. */
+  kind?: "norm" | "ideal";
 }
 
 export interface ReferenceComparison {

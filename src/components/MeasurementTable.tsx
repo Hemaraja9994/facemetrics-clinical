@@ -1,7 +1,7 @@
 "use client";
 
 import type { MeasurementResult, ReferenceRange } from "@/lib/types";
-import { findReferences } from "@/lib/reference/india";
+import { findReferences, rangePosition, refValueText } from "@/lib/reference/india";
 import { LANDMARK_BY_ID } from "@/lib/landmarks/catalog";
 
 const FLAG_TEXT: Record<string, string> = {
@@ -52,7 +52,7 @@ export function NumbersExplainer() {
       <ul className="mt-2 list-disc space-y-1.5 pl-4">
         <li><b>mm</b> are real millimetres. A photo has no size of its own, so the app needs a scale first: the printed card or a ruler in the photo, one caliper reading on the patient, or an estimate from the iris (about 11.7 mm across in adults). Values marked <b>≈ … (est.)</b> come from an estimated scale and can be off by several percent.</li>
         <li><b>Angles (°)</b> and <b>ratios</b> need no scale and are shown straight away. Before a scale is set, each distance is also shown as a multiple of another distance on the same face, for example 0.95 × the inner-eye-corner width.</li>
-        <li><b>Reference</b> values are published averages (mean ± SD) from Indian adults, with the source linked. The bar shows where this patient sits: the dark band is ± 1 SD, the light band ± 2 SD. They describe a population; they are not a surgical target.</li>
+        <li><b>Reference</b> values come from published papers on Indian adults (mean ± SD) and from the reference books shared by Dr Drishti (Ghaisas, Indian Ethnic Rhinoplasty; Daniel, Mastering Rhinoplasty). Each one names its paper, or its book and page. The bar shows where this patient sits: the dark band is ± 1 SD, the light band ± 2 SD. Where a book gives a range (for example 90–95°), the line says whether this photo is below, within or above it. &quot;Aesthetic ideal&quot; marks a target from a surgical textbook, not an average of real people. None of these is a surgical target on its own.</li>
         <li><b>Reliable / Check points / Review points</b> tell you how sure the automatic point finder is about the points behind that number. Drag a point to correct it; corrected points count as reliable.</li>
       </ul>
     </details>
@@ -74,6 +74,8 @@ export function RefGauge({ value, mean, sd }: { value: number; mean: number; sd:
   );
 }
 
+const POS_TEXT = { below: "this photo is below the range", within: "this photo is within the range", above: "this photo is above the range" } as const;
+
 const SIDE_TEXT: Record<string, string> = { R: "Right", L: "Left", midline: "Midline", bilateral: "Both sides" };
 
 export default function MeasurementTable({ results, sex, extraRefs = [], population, activeId = null, onActivate, emptyText }: { results: MeasurementResult[]; sex?: "M" | "F"; extraRefs?: ReferenceRange[]; population?: string; activeId?: string | null; onActivate?: (id: string | null) => void; emptyText?: string }) {
@@ -87,9 +89,14 @@ export default function MeasurementTable({ results, sex, extraRefs = [], populat
     return { r, refs, needsCal, conf, gaugeRef };
   });
   const toggle = (id: string) => onActivate?.(activeId === id ? null : id);
-  const refText = (x: ReferenceRange, r: MeasurementResult) => (
-    <>{x.mean}{x.sd ? ` ± ${x.sd}` : ""} {x.unit}{x.sd && r.value !== null ? ` (z ${((r.value - x.mean!) / x.sd).toFixed(1)})` : ""} ({x.sex}, {x.population}; {x.source.doi ? <a className="link" href={`https://doi.org/${x.source.doi}`} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>source</a> : x.source.citation})</>
-  );
+  const refText = (x: ReferenceRange, r: MeasurementResult) => {
+    const z = x.mean !== undefined && x.sd && r.value !== null ? ` (z ${((r.value - x.mean) / x.sd).toFixed(1)})` : "";
+    const pos = rangePosition(r.value, x);
+    const where = x.book ?? (x.source.doi ? null : x.source.citation);
+    return (
+      <>{x.kind === "ideal" ? "Aesthetic ideal " : ""}<b className="font-semibold text-ink">{refValueText(x)}</b>{z}{pos ? ` (${POS_TEXT[pos]})` : ""} · {x.sex === "all" ? "both sexes" : x.sex === "M" ? "men" : "women"}{x.kind === "ideal" ? "" : `, ${x.population}`} · {where && <span>{where}</span>}{where && x.source.doi ? " · " : ""}{x.source.doi ? <a className="link" href={`https://doi.org/${x.source.doi}`} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>{x.book ? "book" : "source"}</a> : null}</>
+    );
+  };
 
   return (
     <div className="@container">
@@ -110,12 +117,12 @@ export default function MeasurementTable({ results, sex, extraRefs = [], populat
             {gaugeRef && (
               <div className="mt-2.5">
                 <RefGauge value={r.value!} mean={gaugeRef.mean!} sd={gaugeRef.sd!} />
-                <div className="mt-1 text-[11px] text-muted">Indian reference (descriptive): {refText(gaugeRef, r)}</div>
+                <div className="mt-1 text-[11px] text-muted">Reference: {refText(gaugeRef, r)}</div>
               </div>
             )}
-            {!gaugeRef && refs.length > 0 && <div className="mt-2 text-[11px] text-muted">Indian reference (descriptive): {refText(refs[0], r)}</div>}
-            {needsCal && <div className="mt-2 text-[11px] text-muted">A published Indian reference exists. Set a scale to compare in mm.</div>}
-            {!needsCal && !refs.length && r.value !== null && !r.id.startsWith("custom_") && <div className="mt-2 text-[11px] text-muted">No published Indian reference yet.</div>}
+            {refs.filter((x) => x !== gaugeRef).map((x, i) => <div key={i} className="mt-1.5 text-[11px] text-muted">Reference: {refText(x, r)}</div>)}
+            {needsCal && <div className="mt-2 text-[11px] text-muted">A published reference exists. Set a scale to compare in mm.</div>}
+            {!needsCal && !refs.length && r.value !== null && !r.id.startsWith("custom_") && <div className="mt-2 text-[11px] text-muted">No published reference yet.</div>}
             {r.flags.length > 0 && <div className="mt-2 flex flex-wrap gap-1">{r.flags.map((f) => <span key={f} className="value-pill conf-mid">{flagText(f)}</span>)}</div>}
           </div>
         ))}
@@ -125,7 +132,7 @@ export default function MeasurementTable({ results, sex, extraRefs = [], populat
       <div className="hidden overflow-x-auto @3xl:block">
         <table className="data-table">
           <thead>
-            <tr><th>Measurement</th><th>Side</th><th>Value</th><th>Points</th><th>Indian reference (descriptive)</th><th>Notes</th></tr>
+            <tr><th>Measurement</th><th>Side</th><th>Value</th><th>Points</th><th>Reference (descriptive)</th><th>Notes</th></tr>
           </thead>
           <tbody>
             {rows.map(({ r, refs, needsCal, conf, gaugeRef }) => (
@@ -136,8 +143,8 @@ export default function MeasurementTable({ results, sex, extraRefs = [], populat
                 <td><span className={`value-pill ${conf.cls}`} title={`Point finder confidence ${r.confidence.toFixed(2)}`}>{conf.text}</span></td>
                 <td className="text-xs">
                   {gaugeRef && <div className="mb-1.5 max-w-[220px]"><RefGauge value={r.value!} mean={gaugeRef.mean!} sd={gaugeRef.sd!} /></div>}
-                  {refs.length ? refs.map((x, i) => <div key={i}>{refText(x, r)}</div>)
-                    : needsCal ? <span className="text-muted">Published reference exists; set a scale to compare in mm</span> : r.id.startsWith("custom_") ? null : <span className="text-muted">No published Indian reference yet</span>}
+                  {refs.length ? refs.map((x, i) => <div key={i} className="mb-1">{refText(x, r)}</div>)
+                    : needsCal ? <span className="text-muted">Published reference exists; set a scale to compare in mm</span> : r.id.startsWith("custom_") ? null : <span className="text-muted">No published reference yet</span>}
                 </td>
                 <td className="text-xs">{r.flags.map((f) => <span key={f} className="value-pill conf-mid mr-1">{flagText(f)}</span>)}</td>
               </tr>
