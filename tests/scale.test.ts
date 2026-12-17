@@ -144,6 +144,12 @@ describe("master table values", () => {
     expect(nla[0].book).toContain("§2");
     expect(findReferences("lip_width", "M").find((r) => r.book?.startsWith("Kerala"))?.mean).toBe(55.6);
   });
+  it("carries the confirmed paper references", () => {
+    expect(findReferences("nasolabial_angle", "M").find((r) => r.book?.startsWith("Kerala"))?.source.doi).toBe("10.1055/s-0043-1761596");
+    const zm = findReferences("nasofrontal_angle", "M").find((r) => r.book?.startsWith("Zojaji"));
+    expect(zm?.source.doi).toBe("10.1177/2292550319826097");
+    expect(zm?.low).toBe(120);
+  });
   it("adds commonly cited ranges as aesthetic references", async () => {
     const { refValueText, rangePosition } = await import("../src/lib/reference/india");
     const goode = findReferences("goode_ratio").find((r) => r.book?.includes("master table"));
