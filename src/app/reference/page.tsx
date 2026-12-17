@@ -81,12 +81,12 @@ export default function ReferencePage() {
 
       <section id="india" className="card">
         <h2 className="h2 mb-2">Reference data</h2>
-        <p className="mb-2 text-xs text-muted">Shown for context only. Values from papers link to the paper; values from the reference books name the book, chapter and page; values from Dr Drishti&apos;s master table name its section and, where it gives one, the study it came from. Values taken from PubMed abstracts are marked and wait for full-text checking.</p>
+        <p className="mb-2 text-xs text-muted">Shown for context only. Values from papers link to the paper; values from the reference books name the book, chapter and page; values from Dr Drishti&apos;s master table name its section and the study it came from; the Kerala and Zojaji values were checked against the original papers. Values taken from PubMed abstracts are marked and wait for full-text checking.</p>
         <div className="overflow-x-auto"><table className="data-table data-table-compact"><thead><tr><th>Measurement</th><th>Population</th><th>Sex</th><th>Value</th><th>Method</th><th>n</th><th>Taken from</th><th>Source</th></tr></thead>
           <tbody>{[...INDIAN_REFERENCES, ...BOOK_REFERENCES].map((r, i) => (
             <tr key={i}><td>{r.measurementId}</td><td>{r.population}</td><td>{r.sex}</td><td><span className="value-pill">{refValueText(r)}</span></td><td>{r.method}</td><td>{r.n}</td><td>{r.book ?? (r.verified === "full_text" ? "paper (full text)" : r.verified === "abstract" ? "paper (abstract)" : r.verified)}</td>
               <td>{r.source.doi ? <a className="link" href={`https://doi.org/${r.source.doi}`} target="_blank" rel="noreferrer">{r.source.doi}</a> : r.source.citation}</td></tr>))}</tbody></table></div>
-        <h3 className="mt-3 text-xs font-semibold uppercase text-muted">Sources identified, values pending extraction</h3>
+        <h3 className="mt-3 text-xs font-semibold uppercase text-muted">Further sources (values not entered in the app)</h3>
         <ul className="list-disc pl-5 text-xs">{PENDING_SOURCES.map((p) => <li key={p.doi}>{p.topic} — <a className="underline" href={`https://doi.org/${p.doi}`} target="_blank" rel="noreferrer">{p.doi}</a></li>)}</ul>
       </section>
       <ReferenceEditor />

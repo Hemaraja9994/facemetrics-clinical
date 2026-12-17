@@ -12,7 +12,7 @@ import type { ReferenceRange } from "../types";
  * Measurements with no row here show "No published Indian reference yet".
  * Add new rows via the Reference page (clinician_entered) or a reviewed PR.
  */
-export const REFERENCE_VERSION = "fm-ref-india-0.5.0";
+export const REFERENCE_VERSION = "fm-ref-india-0.5.1";
 
 /* Textbook values shared by Dr Drishti (read from the books themselves, Dec 2026). */
 const GHAISAS = {
@@ -41,16 +41,23 @@ const TABLE = {
   kind: "ideal" as const,
   n: undefined,
   source: {
-    citation: "Dr Drishti Gulla. Comprehensive Facial Anthropometry Master Table (rhinoplasty thesis working reference), Dec 2026. The table asks that the original papers be checked before formal citation.",
+    citation: "Dr Drishti Gulla. Comprehensive Facial Anthropometry Master Table (rhinoplasty thesis working reference), Dec 2026. Kerala and Zojaji values were checked against the original papers in Dec 2026.",
     doi: "",
   },
 };
+const ZOJAJI = {
+  citation: "Zojaji R, Sobhani E, Keshavarzmanesh M, Dehghan P, Meshkat M. The Association Between Facial Proportions and Patient Satisfaction After Rhinoplasty: A Prospective Study. Plast Surg (Oakv). 2019;27(2):167-172. Ranges from its Table 1 (Ideal Facial Proportions).",
+  doi: "10.1177/2292550319826097",
+};
 function kerala(id: string, mM: number, sM: number, mF: number, sF: number, unit: ReferenceRange["unit"], what: string): ReferenceRange[] {
   const base = {
-    measurementId: id, unit, n: 250, population: "Kerala, India, adults 18–40", verified: "textbook" as const, kind: "norm" as const,
-    method: `${what}; Kerala facial anthropometric pilot study 2023 (cohort mean ± SD, not a universal Indian norm)`,
-    book: "Kerala cohort 2023, via Dr Drishti's master table, §2",
-    source: { citation: "Kerala facial anthropometric pilot study, 2023 (n = 250, 18–40 years), as listed in Dr Drishti's master table; full citation to be confirmed.", doi: "" },
+    measurementId: id, unit, n: 250, population: "Kerala, India, adults 18–40", verified: "full_text" as const, kind: "norm" as const,
+    method: `${what}; standardised 2D photographs, cohort mean ± SD (not a universal Indian norm)${unit === "mm" ? "; the paper reports cm, shown here in mm" : ""}`,
+    book: "Kerala cohort (Chitta & Malathi 2023), via Dr Drishti's master table, §2; checked against the paper",
+    source: {
+      citation: "Chitta M, Malathi L. Facial Anthropometric Analysis of a Representative Subset in an Average Kerala Population: A Pilot Study. Indian J Plast Surg. 2023;56(3):238-244.",
+      doi: "10.1055/s-0043-1761596",
+    },
   };
   return [{ ...base, sex: "M", mean: mM, sd: sM }, { ...base, sex: "F", mean: mF, sd: sF }];
 }
@@ -84,14 +91,14 @@ export const BOOK_REFERENCES: ReferenceRange[] = [
   // Dr Drishti's master table (Comprehensive Facial Anthropometry Master Table, Dec 2026)
   ...kerala("nasal_width", 42.1, 4.5, 39.8, 3.6, "mm", "Al–Al"),
   ...kerala("lip_width", 55.6, 5.1, 53.9, 5.0, "mm", "Intercommissural width Ch–Ch"),
-  ...kerala("lower_face_height", 60.7, 6.8, 57.9, 8.2, "mm", "Lower facial height Sn–Me"),
+  ...kerala("lower_face_height", 60.7, 6.8, 57.9, 8.2, "mm", "Lower facial height (the paper measured Sn–Gn; this app measures Sn–Me, so the app value runs slightly longer)"),
   ...kerala("nasofrontal_angle", 121.3, 11.4, 131.7, 7.8, "deg", "Nasofrontal angle"),
   ...kerala("nasolabial_angle", 79.9, 10.6, 84.1, 8.3, "deg", "Nasolabial angle"),
   ...kerala("nasofacial_angle", 38.6, 5.1, 36.6, 4.7, "deg", "Nasofacial angle"),
   { measurementId: "nasofrontal_angle", sex: "all", low: 115, high: 130, unit: "deg", method: "Commonly cited aesthetic range", book: "Dr Drishti's master table, §4", ...TABLE },
-  { measurementId: "nasofrontal_angle", sex: "M", low: 120, high: 130, unit: "deg", method: "Prospective rhinoplasty study, sex-specific range", book: "Zojaji 2019, via Dr Drishti's master table, §4", ...TABLE },
-  { measurementId: "nasofrontal_angle", sex: "F", low: 115, high: 125, unit: "deg", method: "Prospective rhinoplasty study, sex-specific range", book: "Zojaji 2019, via Dr Drishti's master table, §4", ...TABLE },
-  { measurementId: "nasomental_angle", sex: "all", low: 120, high: 132, unit: "deg", method: "Commonly cited aesthetic range (dorsal line N–Prn and Prn–Pg)", book: "Dr Drishti's master table, §4", ...TABLE },
+  { measurementId: "nasofrontal_angle", sex: "M", low: 120, high: 130, unit: "deg", method: "Prospective rhinoplasty study, sex-specific range", book: "Zojaji 2019, Table 1, via Dr Drishti's master table, §4; checked against the paper", ...TABLE, source: ZOJAJI },
+  { measurementId: "nasofrontal_angle", sex: "F", low: 115, high: 125, unit: "deg", method: "Prospective rhinoplasty study, sex-specific range", book: "Zojaji 2019, Table 1, via Dr Drishti's master table, §4; checked against the paper", ...TABLE, source: ZOJAJI },
+  { measurementId: "nasomental_angle", sex: "all", low: 120, high: 132, unit: "deg", method: "Commonly cited aesthetic range (dorsal line N–Prn and Prn–Pg)", book: "Dr Drishti's master table, §4; same range in Zojaji 2019, Table 1", ...TABLE, source: ZOJAJI },
   { measurementId: "goode_ratio", sex: "all", low: 0.55, high: 0.6, unit: "ratio", method: "Commonly cited Goode ratio (tip projection ÷ nasal length)", book: "Dr Drishti's master table, §4", ...TABLE },
   { measurementId: "third_upper", sex: "all", mean: 33.3, unit: "%", method: "Neoclassical canon: each facial third about one third of Tr–Me; not a population norm (Farkas 1999 questions it)", book: "Dr Drishti's master table, §1", ...TABLE },
   { measurementId: "third_middle", sex: "all", mean: 33.3, unit: "%", method: "Neoclassical canon: each facial third about one third of Tr–Me; not a population norm (Farkas 1999 questions it)", book: "Dr Drishti's master table, §1", ...TABLE },
@@ -139,7 +146,7 @@ export const PENDING_SOURCES = [
   { topic: "Angular nasal parameters (nasofrontal, columellolabial, nasofacial), north-east India, n=150", doi: "10.1007/s12663-023-02020-4" },
   { topic: "Angular soft-tissue profile norms, Indian adults 18–25 y, n=300", doi: "10.4103/ijdr.IJDR_496_16" },
   { topic: "Facial and nasal soft-tissue norms, South Indian adults 18–30 y (Yenepoya), n=136", doi: "10.1007/s12663-024-02314-1" },
-  { topic: "Pre/post rhinoplasty angles, Indian patients (patient cohort, not normative), n=51", doi: "10.1007/s12070-023-03958-0" },
+  { topic: "Agarwal S et al. Effect of Rhinoplasty on Various Angles of Nose on Ideal Position and Alignment in Indian Population. Indian J Otolaryngol Head Neck Surg. 2023;75(4):3229-3234. Pre/post rhinoplasty angles in 51 patients (a patient cohort, not a norm; cited in Dr Drishti's master table for context)", doi: "10.1007/s12070-023-03958-0" },
 ];
 
 /** Row shape of the reference_ranges table (clinician-entered). */
