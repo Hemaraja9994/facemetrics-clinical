@@ -60,6 +60,8 @@ export interface Landmark extends Point {
   mappingVersion: string; // version of the mesh-index → clinical landmark map
 }
 
+export type CalibrationMethod = "manual" | "card" | "caliper" | "iris" | "transfer";
+
 export type CalibrationStatus =
   | { kind: "none" }
   | {
@@ -70,8 +72,17 @@ export type CalibrationStatus =
       knownMm: number;
       mmPerPx: number;
       note?: string;
-      /** "card" when the printed calibration card was found automatically; manual otherwise. */
-      method?: "manual" | "card";
+      /**
+       * How the scale was set. card: printed card found automatically. manual: two clicked
+       * points on a ruler. caliper: one landmark pair measured on the patient with a caliper.
+       * iris: estimated from the iris diameter (about 11.7 mm). transfer: carried over from
+       * another photo of the same session through a shared landmark pair.
+       */
+      method?: CalibrationMethod;
+      /** True when the scale is an estimate (iris, transfer); mm are then shown as estimated. */
+      estimated?: boolean;
+      /** Rough uncertainty of the scale itself, in percent (e.g. 8 for the iris estimate). */
+      uncertaintyPct?: number;
       /** For the card: how far its two edges disagree, in percent (above 5% the card was tilted). */
       tiltPct?: number;
       /** For the card: the three marker centres, for display. */
@@ -98,6 +109,15 @@ export interface MeasurementResult {
   flags: string[]; // e.g. "low_confidence_landmark:prn", "uncalibrated_mm_suppressed"
   protocolVersion: string;
   reference?: ReferenceComparison | null;
+  /** Clinician's own two-point distance (measuring tool): the two pixel points. */
+  points?: [Point, Point];
+}
+
+/** A clinician-drawn distance on the photo (measuring tool), before it is evaluated. */
+export interface CustomDistance {
+  label: string;
+  p1: Point;
+  p2: Point;
 }
 
 export interface ReferenceRange {

@@ -134,3 +134,15 @@ export const LANDMARK_BY_ID: Record<string, LandmarkDef> = Object.fromEntries(
 export function landmarksForView(view: ViewId): LandmarkDef[] {
   return LANDMARKS.filter((l) => l.views.includes(view));
 }
+
+/**
+ * The side of the face turned away from the camera in an oblique or lateral view
+ * (right_* views show the patient's right side, so the left is the far side).
+ * The mesh only guesses those points, so they are not placed or listed there.
+ */
+export function isFarSide(side: PatientSide, view: ViewId): boolean {
+  if (side === "midline") return false;
+  if (view === "right_oblique" || view === "right_lateral") return side === "L";
+  if (view === "left_oblique" || view === "left_lateral") return side === "R";
+  return false;
+}

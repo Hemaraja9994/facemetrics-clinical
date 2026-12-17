@@ -1,5 +1,5 @@
 import type { Landmark, ViewId } from "../types";
-import { LANDMARKS, MAPPING_VERSION } from "./catalog";
+import { isFarSide, LANDMARKS, MAPPING_VERSION } from "./catalog";
 import { heuristicConfidence } from "./confidence";
 import type { NormLm, Pose } from "../quality/gates";
 
@@ -11,7 +11,7 @@ export function meshToLandmarks(
 ): Landmark[] {
   const out: Landmark[] = [];
   for (const def of LANDMARKS) {
-    if (!def.views.includes(view)) continue;
+    if (!def.views.includes(view) || isFarSide(def.side, view)) continue;
     const idx = def.mesh !== undefined ? [def.mesh] : def.meshAvg;
     if (!idx || idx.some((i) => !mesh[i])) continue;
     const x = idx.reduce((a, i) => a + mesh[i].x, 0) / idx.length;

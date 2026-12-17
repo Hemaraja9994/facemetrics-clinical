@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Landmark, MeasurementResult, Point } from "@/lib/types";
 
 /** Point colours follow the measurement guide's review states. */
@@ -27,6 +27,7 @@ export default function LandmarkCanvas(props: {
   const { src, width, height, landmarks, editable, placing, onPlace, onMove, selected, onSelect, extra, showLabels = true, showPoints = true, measurements = [], showLines = false, activeMeasurement = null, className = "" } = props;
   const svgRef = useRef<SVGSVGElement>(null);
   const [drag, setDrag] = useState<string | null>(null);
+  const shown = useDisplayImage(src);
   const r = Math.max(4, width / 220);
   const byId = new Map(landmarks.map((l) => [l.id, l]));
 
@@ -61,7 +62,7 @@ export default function LandmarkCanvas(props: {
 
   // Draw inactive constructions first so the selected one sits on top.
   const drawn = measurements
-    .filter((m) => showLines || m.id === activeMeasurement)
+    .filter((m) => showLines || m.id === activeMeasurement || !!m.points)
     .sort((a, b) => Number(a.id === activeMeasurement) - Number(b.id === activeMeasurement));
 
   return (
@@ -72,12 +73,14 @@ export default function LandmarkCanvas(props: {
       onPointerDown={(e) => { if (placing && onPlace) onPlace(toImg(e)); }}
       onPointerMove={(e) => { if (drag && onMove) onMove(drag, toImg(e)); }}
       onPointerUp={() => setDrag(null)} onPointerLeave={() => setDrag(null)}>
-      <image href={src} width={width} height={height} />
+      {shown.url ? <image href={shown.url} width={width} height={height} preserveAspectRatio="none" /> : (
+        <text x={width / 2} y={height / 2} fontSize={Math.max(14, width / 40)} fill="#c4b5fd" textAnchor="middle" dominantBaseline="middle">{shown.failed ? "The photo could not be loaded. Reload the page to try again." : "Loading photo…"}</text>
+      )}
       <g pointerEvents="none">
         {drawn.map((m) => {
-          const pts = m.endpoints.map((id) => byId.get(id));
-          if (pts.some((p) => !p)) return null;
-          return <Construction key={m.id} m={m} pts={pts as Landmark[]} r={r} active={m.id === activeMeasurement} />;
+          const pts: (Point | undefined)[] = m.points ?? m.endpoints.map((id) => byId.get(id));
+          if (!pts.length || pts.some((p) => !p)) return null;
+          return <Construction key={m.id} m={m} pts={pts as Point[]} r={r} active={m.id === activeMeasurement || !!m.points} />;
         })}
       </g>
       {extra}
@@ -95,16 +98,54 @@ export default function LandmarkCanvas(props: {
   );
 }
 
+/** Longest side of the copy drawn on screen; landmark coordinates stay in full-resolution pixels. */
+const DISPLAY_MAX = 2560;
+
+/**
+ * Decode the full photo off screen and draw a smaller copy only once it is complete.
+ * Large DSLR files (up to 6000 px) otherwise paint top-down over a dark frame, which
+ * looks like a black-out on slower machines.
+ */
+function useDisplayImage(src: string): { url: string | null; failed: boolean } {
+  const [state, setState] = useState<{ src: string; url: string | null; failed: boolean }>({ src, url: null, failed: false });
+  useEffect(() => {
+    let alive = true, made: string | null = null;
+    (async () => {
+      try {
+        const img = new Image();
+        img.decoding = "async";
+        img.src = src;
+        await img.decode();
+        const long = Math.max(img.naturalWidth, img.naturalHeight);
+        let url = src;
+        if (long > DISPLAY_MAX) {
+          const k = DISPLAY_MAX / long;
+          const c = document.createElement("canvas");
+          c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+          c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+          const blob = await new Promise<Blob | null>((res) => c.toBlob(res, "image/jpeg", 0.9));
+          if (blob) { made = URL.createObjectURL(blob); url = made; }
+        }
+        if (alive) setState({ src, url, failed: false }); else if (made) URL.revokeObjectURL(made);
+      } catch {
+        if (alive) setState({ src, url: null, failed: true });
+      }
+    })();
+    return () => { alive = false; if (made) setTimeout(() => URL.revokeObjectURL(made!), 1000); };
+  }, [src]);
+  return state.src === src ? state : { url: null, failed: false };
+}
+
 function valueText(m: MeasurementResult): string {
   if (m.value === null) return m.normalised ? `${m.normalised.value.toFixed(2)} × ${m.normalised.by}` : "";
   if (m.unit === "deg") return `${m.value.toFixed(1)}°`;
-  if (m.unit === "mm") return `${m.value.toFixed(1)} mm`;
+  if (m.unit === "mm") return `${m.flags.includes("estimated_scale") ? "≈ " : ""}${m.value.toFixed(1)} mm`;
   if (m.unit === "%") return `${m.value.toFixed(1)} %`;
   return m.value.toFixed(2);
 }
 
 /** Geometry of one measurement: a vertex angle (3 points), two lines (4 points) or a segment (2 points). */
-function Construction({ m, pts, r, active }: { m: MeasurementResult; pts: Landmark[]; r: number; active: boolean }) {
+function Construction({ m, pts, r, active }: { m: MeasurementResult; pts: Point[]; r: number; active: boolean }) {
   const stroke = active ? ACTIVE : "rgba(255,255,255,0.7)";
   const sw = active ? r * 0.55 : r * 0.28;
   const dash = active ? undefined : `${r * 0.9} ${r * 0.7}`;
