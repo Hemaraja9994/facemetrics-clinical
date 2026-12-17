@@ -80,7 +80,7 @@ export default function LandmarkCanvas(props: {
         {drawn.map((m) => {
           const pts: (Point | undefined)[] = m.points ?? m.endpoints.map((id) => byId.get(id));
           if (!pts.length || pts.some((p) => !p)) return null;
-          return <Construction key={m.id} m={m} pts={pts as Point[]} r={r} active={m.id === activeMeasurement} />;
+          return <Construction key={m.id} m={m} pts={pts as Point[]} r={r} active={m.id === activeMeasurement || !!m.points} />;
         })}
       </g>
       {extra}

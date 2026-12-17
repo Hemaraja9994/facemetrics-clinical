@@ -95,12 +95,12 @@ export function transferScale(source: { cal: CalibrationStatus; lms: Landmark[];
 /** Plain words for the calibration status line. */
 export function describeScale(cal: CalibrationStatus): string {
   if (cal.kind === "none") return "No scale yet. Angles and ratios are shown; millimetres need a scale.";
-  const est = cal.estimated ? `, estimated (about ± ${cal.uncertaintyPct ?? IRIS_UNCERTAINTY_PCT}%)` : "";
+  const est = ` (about ± ${cal.uncertaintyPct ?? IRIS_UNCERTAINTY_PCT}%)`;
   switch (cal.method) {
     case "card": return `Scale from the calibration card${cal.tiltPct != null ? ` (edges agree within ${cal.tiltPct}%)` : ""}`;
     case "caliper": return `Scale from a caliper reading on the patient (${cal.knownMm} mm)`;
     case "iris": return `Scale estimated from the iris${est}`;
-    case "transfer": return `Scale carried from another photo of this session${est}`;
+    case "transfer": return `Scale carried from another photo of this session, an estimate${est}`;
     default: return `Scale from a ruler in the photo (${cal.knownMm} mm)`;
   }
 }

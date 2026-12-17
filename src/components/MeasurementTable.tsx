@@ -39,7 +39,7 @@ export function valueParts(r: MeasurementResult): { main: string; sub?: string }
   const ratio = r.normalised ? `${r.normalised.value.toFixed(2)} × ${r.normalised.by}` : undefined;
   if (r.value === null && r.unit === "mm") return { main: "Set scale to see mm", sub: ratio ? `For now: ${ratio}` : undefined };
   if (r.value === null) return { main: "—" };
-  return { main: formatValue(r).replace(" (est.)", ""), sub: r.unit === "mm" ? [isEstimated(r) ? "estimated scale" : "", ratio ? `= ${ratio}` : ""].filter(Boolean).join(" · ") || undefined : undefined };
+  return { main: formatValue(r).replace(" (est.)", ""), sub: r.unit === "mm" && ratio ? `= ${ratio}` : undefined };
 }
 
 const RELIABILITY = (c: number) => (c < 0.6 ? { cls: "conf-low", text: "Review points" } : c < 0.8 ? { cls: "conf-mid", text: "Check points" } : { cls: "conf-good", text: "Reliable" });

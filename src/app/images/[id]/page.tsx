@@ -97,12 +97,15 @@ export default function ImagePage() {
   async function loadTransferSource(sessionId: string, isAlive: () => boolean) {
     try {
       const s = await api<{ images: { id: string; view: ViewId }[] }>(`/api/sessions/${sessionId}`);
-      const front = s.images.find((i) => i.view === "frontal" && i.id !== id) ?? s.images.find((i) => i.view === "frontal_smile" && i.id !== id);
-      if (!front) return;
-      const f = await api<Data>(`/api/images/${front.id}`);
-      const fc = f.measurementSet ? (JSON.parse(f.measurementSet.calibration_json) as CalibrationStatus) : null;
-      if (!fc || fc.kind !== "scale_reference" || !f.landmarkSets[0] || !isAlive()) return;
-      setTransferSrc({ cal: fc, lms: JSON.parse(f.landmarkSets[0].landmarks_json) as Landmark[], label: `${VIEW_LABELS[front.view]} photo` });
+      // Newest frontal photo that already has a saved scale.
+      const fronts = s.images.filter((i) => (i.view === "frontal" || i.view === "frontal_smile") && i.id !== id).reverse();
+      for (const front of fronts) {
+        const f = await api<Data>(`/api/images/${front.id}`);
+        const fc = f.measurementSet ? (JSON.parse(f.measurementSet.calibration_json) as CalibrationStatus) : null;
+        if (!fc || fc.kind !== "scale_reference" || !f.landmarkSets[0]) continue;
+        if (isAlive()) setTransferSrc({ cal: fc, lms: JSON.parse(f.landmarkSets[0].landmarks_json) as Landmark[], label: `${VIEW_LABELS[front.view]} photo` });
+        return;
+      }
     } catch { /* no transfer source */ }
   }
 
@@ -406,7 +409,7 @@ export default function ImagePage() {
                   <button className="btn-primary" onClick={applyCalibration}>Apply</button><button className="btn-secondary" onClick={() => setCalibrating(false)}>Cancel</button></div>
               </div>
             )}
-            {cal.kind === "none" && !calibrating && scaleTool === "" && <p className="text-xs text-muted">Angles and ratios need no scale. For millimetres, a caliper reading, the <Link className="link" href="/calibration-card">printed card</Link> or a ruler gives exact values. The iris estimate needs nothing extra but is approximate (iris width {IRIS_SOURCE.citation.split(".")[0]} et al., <a className="link" href={`https://doi.org/${IRIS_SOURCE.doi}`} target="_blank" rel="noreferrer">source</a>).</p>}
+            {cal.kind === "none" && !calibrating && scaleTool === "" && <p className="text-xs text-muted">Angles and ratios need no scale. For millimetres, a caliper reading, the <Link className="link" href="/calibration-card">printed card</Link> or a ruler gives exact values. {iris && <> The iris estimate needs nothing extra but is approximate (adult iris width 11.71 ± 0.42 mm, Rüfer et al. 2005, <a className="link" href={`https://doi.org/${IRIS_SOURCE.doi}`} target="_blank" rel="noreferrer">source</a>).</>}{!iris && isOblique && transfer && <> Or use the frontal photo&apos;s scale, carried over through N–Sn.</>}</p>}
             {cal.kind !== "none" && <button className="link text-xs" onClick={() => { setCal({ kind: "none" }); setCardMsg(null); }}>Remove scale</button>}
           </div>
 
