@@ -81,7 +81,7 @@ export default function ReferencePage() {
 
       <section id="india" className="card">
         <h2 className="h2 mb-2">Reference data</h2>
-        <p className="mb-2 text-xs text-muted">Shown for context only. Values from papers link to the paper; values from the reference books name the book, chapter and page. Values taken from PubMed abstracts are marked and wait for full-text checking.</p>
+        <p className="mb-2 text-xs text-muted">Shown for context only. Values from papers link to the paper; values from the reference books name the book, chapter and page; values from Dr Drishti&apos;s master table name its section and, where it gives one, the study it came from. Values taken from PubMed abstracts are marked and wait for full-text checking.</p>
         <div className="overflow-x-auto"><table className="data-table data-table-compact"><thead><tr><th>Measurement</th><th>Population</th><th>Sex</th><th>Value</th><th>Method</th><th>n</th><th>Taken from</th><th>Source</th></tr></thead>
           <tbody>{[...INDIAN_REFERENCES, ...BOOK_REFERENCES].map((r, i) => (
             <tr key={i}><td>{r.measurementId}</td><td>{r.population}</td><td>{r.sex}</td><td><span className="value-pill">{refValueText(r)}</span></td><td>{r.method}</td><td>{r.n}</td><td>{r.book ?? (r.verified === "full_text" ? "paper (full text)" : r.verified === "abstract" ? "paper (abstract)" : r.verified)}</td>

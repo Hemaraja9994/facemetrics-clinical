@@ -134,3 +134,22 @@ describe("reference book values", () => {
     expect(refValueText(ai)).toBe("≤ 1");
   });
 });
+
+describe("master table values", () => {
+  it("adds Kerala cohort means by sex and labels the table section", () => {
+    const nla = findReferences("nasolabial_angle", "F").filter((r) => r.book?.startsWith("Kerala"));
+    expect(nla).toHaveLength(1);
+    expect(nla[0].mean).toBe(84.1);
+    expect(nla[0].sd).toBe(8.3);
+    expect(nla[0].book).toContain("§2");
+    expect(findReferences("lip_width", "M").find((r) => r.book?.startsWith("Kerala"))?.mean).toBe(55.6);
+  });
+  it("adds commonly cited ranges as aesthetic references", async () => {
+    const { refValueText, rangePosition } = await import("../src/lib/reference/india");
+    const goode = findReferences("goode_ratio").find((r) => r.book?.includes("master table"));
+    expect(goode && refValueText(goode)).toBe("0.55–0.6");
+    expect(goode?.kind).toBe("ideal");
+    expect(goode && rangePosition(0.58, goode)).toBe("within");
+    expect(findReferences("nasomental_angle").length).toBeGreaterThan(0);
+  });
+});

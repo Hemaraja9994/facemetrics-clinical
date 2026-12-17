@@ -12,7 +12,7 @@ import type { ReferenceRange } from "../types";
  * Measurements with no row here show "No published Indian reference yet".
  * Add new rows via the Reference page (clinician_entered) or a reviewed PR.
  */
-export const REFERENCE_VERSION = "fm-ref-india-0.4.0";
+export const REFERENCE_VERSION = "fm-ref-india-0.5.0";
 
 /* Textbook values shared by Dr Drishti (read from the books themselves, Dec 2026). */
 const GHAISAS = {
@@ -33,6 +33,27 @@ const DANIEL = {
     doi: "",
   },
 };
+
+/* Dr Drishti's master table: Kerala cohort means ± SD (§2) and commonly cited aesthetic references (§1, §4). */
+const TABLE = {
+  population: "Aesthetic reference (master table)",
+  verified: "textbook" as const,
+  kind: "ideal" as const,
+  n: undefined,
+  source: {
+    citation: "Dr Drishti Gulla. Comprehensive Facial Anthropometry Master Table (rhinoplasty thesis working reference), Dec 2026. The table asks that the original papers be checked before formal citation.",
+    doi: "",
+  },
+};
+function kerala(id: string, mM: number, sM: number, mF: number, sF: number, unit: ReferenceRange["unit"], what: string): ReferenceRange[] {
+  const base = {
+    measurementId: id, unit, n: 250, population: "Kerala, India, adults 18–40", verified: "textbook" as const, kind: "norm" as const,
+    method: `${what}; Kerala facial anthropometric pilot study 2023 (cohort mean ± SD, not a universal Indian norm)`,
+    book: "Kerala cohort 2023, via Dr Drishti's master table, §2",
+    source: { citation: "Kerala facial anthropometric pilot study, 2023 (n = 250, 18–40 years), as listed in Dr Drishti's master table; full citation to be confirmed.", doi: "" },
+  };
+  return [{ ...base, sex: "M", mean: mM, sd: sM }, { ...base, sex: "F", mean: mF, sd: sF }];
+}
 
 /** Values from the reference books, labelled by book, chapter and page. */
 export const BOOK_REFERENCES: ReferenceRange[] = [
@@ -60,6 +81,23 @@ export const BOOK_REFERENCES: ReferenceRange[] = [
     method: "Ideal nasal length N–Ti = 0.67 × midfacial height (the book's midfacial height ends at the alar base; the app uses G–Sn)", book: "Daniel 2010, Ch. 2, p. 50 (Fig. 2.19)", ...DANIEL },
   { measurementId: "alar_intercanthal_ratio", sex: "all", high: 1, unit: "ratio",
     method: "Alar width (Al–Al) should not exceed the intercanthal width (En–En)", book: "Daniel 2010, Ch. 2, p. 42", ...DANIEL },
+  // Dr Drishti's master table (Comprehensive Facial Anthropometry Master Table, Dec 2026)
+  ...kerala("nasal_width", 42.1, 4.5, 39.8, 3.6, "mm", "Al–Al"),
+  ...kerala("lip_width", 55.6, 5.1, 53.9, 5.0, "mm", "Intercommissural width Ch–Ch"),
+  ...kerala("lower_face_height", 60.7, 6.8, 57.9, 8.2, "mm", "Lower facial height Sn–Me"),
+  ...kerala("nasofrontal_angle", 121.3, 11.4, 131.7, 7.8, "deg", "Nasofrontal angle"),
+  ...kerala("nasolabial_angle", 79.9, 10.6, 84.1, 8.3, "deg", "Nasolabial angle"),
+  ...kerala("nasofacial_angle", 38.6, 5.1, 36.6, 4.7, "deg", "Nasofacial angle"),
+  { measurementId: "nasofrontal_angle", sex: "all", low: 115, high: 130, unit: "deg", method: "Commonly cited aesthetic range", book: "Dr Drishti's master table, §4", ...TABLE },
+  { measurementId: "nasofrontal_angle", sex: "M", low: 120, high: 130, unit: "deg", method: "Prospective rhinoplasty study, sex-specific range", book: "Zojaji 2019, via Dr Drishti's master table, §4", ...TABLE },
+  { measurementId: "nasofrontal_angle", sex: "F", low: 115, high: 125, unit: "deg", method: "Prospective rhinoplasty study, sex-specific range", book: "Zojaji 2019, via Dr Drishti's master table, §4", ...TABLE },
+  { measurementId: "nasomental_angle", sex: "all", low: 120, high: 132, unit: "deg", method: "Commonly cited aesthetic range (dorsal line N–Prn and Prn–Pg)", book: "Dr Drishti's master table, §4", ...TABLE },
+  { measurementId: "goode_ratio", sex: "all", low: 0.55, high: 0.6, unit: "ratio", method: "Commonly cited Goode ratio (tip projection ÷ nasal length)", book: "Dr Drishti's master table, §4", ...TABLE },
+  { measurementId: "third_upper", sex: "all", mean: 33.3, unit: "%", method: "Neoclassical canon: each facial third about one third of Tr–Me; not a population norm (Farkas 1999 questions it)", book: "Dr Drishti's master table, §1", ...TABLE },
+  { measurementId: "third_middle", sex: "all", mean: 33.3, unit: "%", method: "Neoclassical canon: each facial third about one third of Tr–Me; not a population norm (Farkas 1999 questions it)", book: "Dr Drishti's master table, §1", ...TABLE },
+  { measurementId: "third_lower", sex: "all", mean: 33.3, unit: "%", method: "Neoclassical canon: each facial third about one third of Tr–Me; not a population norm (Farkas 1999 questions it)", book: "Dr Drishti's master table, §1", ...TABLE },
+  { measurementId: "alar_intercanthal_ratio", sex: "all", mean: 1, unit: "ratio", method: "Neoclassical canon: nasal width about equal to intercanthal distance; not consistently supported across populations", book: "Dr Drishti's master table, §1", ...TABLE },
+  { measurementId: "nasal_mouth_ratio", sex: "all", mean: 0.67, unit: "ratio", method: "Neoclassical canon: mouth width about 1.5 × nasal width (so nasal ÷ mouth ≈ 0.67); not consistently supported across populations", book: "Dr Drishti's master table, §1", ...TABLE },
 ];
 
 const LINGAYAT = {
