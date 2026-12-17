@@ -7,7 +7,7 @@ import { ArrowLeft, BadgeCheck, Printer, ShieldAlert, Signature } from "lucide-r
 import { api, imageUrl } from "@/lib/client/api";
 import { canDecide, useMe } from "@/lib/client/me";
 import { MODULE_BY_ID, VIEW_LABELS } from "@/lib/modules/registry";
-import { findReferences, rowToRange, type ReferenceRow } from "@/lib/reference/india";
+import { findReferences, rangePosition, refValueText, rowToRange, type ReferenceRow } from "@/lib/reference/india";
 import { ASSESSMENT_FIELDS, CASE_HISTORY_FIELDS, describeFields, type InvestigationsData, type NoteData, type RecommendationsData } from "@/lib/clinical";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { aiLabel } from "@/lib/settings";
@@ -91,16 +91,18 @@ export default function SessionReportPage() {
             <div key={img.id} className="mb-3 overflow-x-auto">
               <p className="mb-1 text-xs font-semibold text-ink">{VIEW_LABELS[img.view as ViewId] ?? img.view}</p>
               <table className="report-table">
-                <thead><tr><th>Measurement</th><th className="num">Value</th><th>Reference (mean ± SD)</th><th className="num">z</th></tr></thead>
+                <thead><tr><th>Measurement</th><th className="num">Value</th><th>Reference</th><th className="num">z</th></tr></thead>
                 <tbody>
                   {img.results.filter((m) => m.value !== null || m.normalised).map((m) => {
-                    const ref = m.value === null ? undefined : findReferences(m.id, sex, refs).find((x) => x.unit === m.unit && x.mean !== undefined && x.sd);
-                    const z = ref && m.value !== null ? (m.value - ref.mean!) / ref.sd! : null;
+                    const all = m.value === null ? [] : findReferences(m.id, sex, refs).filter((x) => x.unit === m.unit);
+                    const ref = all.find((x) => x.mean !== undefined && x.sd) ?? all[0];
+                    const z = ref && ref.mean !== undefined && ref.sd && m.value !== null ? (m.value - ref.mean) / ref.sd : null;
+                    const pos = ref ? rangePosition(m.value, ref) : null;
                     return (
                       <tr key={m.id}>
                         <td>{m.name}{m.side !== "midline" && m.side !== "bilateral" ? ` (${m.side})` : ""}{m.confidence < 0.6 ? <span className="text-orange-800"> · low confidence</span> : null}</td>
                         <td className="num">{formatValue(m)}</td>
-                        <td>{ref ? `${ref.mean} ± ${ref.sd} ${ref.unit} · ${ref.population}` : "—"}</td>
+                        <td>{ref ? `${ref.kind === "ideal" ? "Ideal " : ""}${refValueText(ref)}${pos ? ` (${pos})` : ""} · ${ref.book ?? ref.population}` : "—"}</td>
                         <td className="num">{z !== null ? z.toFixed(1) : "—"}</td>
                       </tr>
                     );

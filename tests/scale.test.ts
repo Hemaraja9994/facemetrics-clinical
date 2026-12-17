@@ -110,3 +110,27 @@ describe("South Indian nasal references", () => {
     }
   });
 });
+
+describe("reference book values", () => {
+  it("adds Ghaisas Indian values with book and page", async () => {
+    const { findReferences, refValueText, rangePosition } = await import("../src/lib/reference/india");
+    const ni = findReferences("nasal_index_frontal").find((r) => r.book?.startsWith("Ghaisas"));
+    expect(ni?.mean).toBe(72.81);
+    expect(ni?.sd).toBe(7.29);
+    expect(ni?.book).toContain("p. 10");
+    const nlM = findReferences("nasolabial_angle", "M").find((r) => r.book?.startsWith("Ghaisas"))!;
+    expect(refValueText(nlM)).toBe("90–95°");
+    expect(rangePosition(92, nlM)).toBe("within");
+    expect(rangePosition(100, nlM)).toBe("above");
+    const nlF = findReferences("nasolabial_angle", "F").find((r) => r.book?.startsWith("Ghaisas"))!;
+    expect([nlF.low, nlF.high]).toEqual([100, 110]);
+  });
+  it("marks Daniel values as aesthetic ideals", async () => {
+    const { findReferences, refValueText } = await import("../src/lib/reference/india");
+    const f = findReferences("nasofacial_angle", "F").find((r) => r.book?.startsWith("Daniel"))!;
+    expect(f.kind).toBe("ideal");
+    expect(f.mean).toBe(34);
+    const ai = findReferences("alar_intercanthal_ratio").find((r) => r.book?.startsWith("Daniel"))!;
+    expect(refValueText(ai)).toBe("≤ 1");
+  });
+});
