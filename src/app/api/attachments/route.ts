@@ -1,6 +1,7 @@
 import { audit, env, handle, HttpError, newId, requireUser } from "@/lib/server/context";
 import { putPhoto } from "@/lib/server/photos";
 import { ensureClinicalSchema } from "@/lib/server/schema";
+import { codedFileName } from "@/lib/pii";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const TYPES: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
@@ -48,7 +49,7 @@ export const POST = handle(async (req: Request) => {
   const buf = await file.arrayBuffer();
   const id = newId("AT", 10);
   const key = `att/${s.subject_id}/${id}.${TYPES[file.type]}`;
-  const name = (file.name || `record.${TYPES[file.type]}`).replace(/[^\w.\- ()]+/g, "_").slice(0, 150);
+  const name = codedFileName(id, file.type);
   await putPhoto(key, new File([buf], name, { type: file.type }), { attachment: id, subject: s.subject_id });
   await db.prepare(
     `INSERT INTO attachments (id, subject_id, session_id, storage_key, file_name, mime, size_bytes, sha256, extracted_text, extraction_method, created_by)

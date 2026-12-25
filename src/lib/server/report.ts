@@ -17,13 +17,16 @@ export async function sessionReportContent(sessionId: string): Promise<ReportCon
      FROM sessions s JOIN subjects p ON p.id = s.subject_id WHERE s.id = ? AND p.deleted_at IS NULL`).bind(sessionId)
     .first<Record<string, string | number | null>>();
   if (!s) throw new HttpError(404, "Session not found");
-  const [imgs, ms, fs, sessRecs, history] = await Promise.all([
+  const [imgs, ms, fs, sessRecs, history, counsel] = await Promise.all([
     db.prepare("SELECT id, view, captured_at, quality_passed, override_reason, json_extract(camera_json, '$.source') AS source FROM images WHERE session_id = ? AND deleted_at IS NULL ORDER BY captured_at, id").bind(sessionId).all<Record<string, string | number | null>>(),
     db.prepare(`SELECT m.id, m.image_id, m.results_json FROM measurement_sets m JOIN images i ON i.id = m.image_id
       WHERE i.session_id = ? AND i.deleted_at IS NULL AND m.created_at = (SELECT MAX(created_at) FROM measurement_sets x WHERE x.image_id = m.image_id)`).bind(sessionId).all<{ id: string; image_id: string; results_json: string }>(),
     db.prepare("SELECT key, value, entered_by, created_at FROM findings WHERE session_id = ? ORDER BY created_at, rowid").bind(sessionId).all<{ key: string; value: string | null; entered_by: string; created_at: string }>(),
     db.prepare("SELECT id, kind, data_json, created_by, created_at FROM clinical_records WHERE session_id = ? AND deleted_at IS NULL ORDER BY created_at, rowid").bind(sessionId).all<RecRow>(),
     db.prepare("SELECT id, kind, data_json, created_by, created_at FROM clinical_records WHERE subject_id = ? AND kind = 'case_history' AND deleted_at IS NULL ORDER BY created_at DESC, rowid DESC LIMIT 1").bind(s.subject_id).first<RecRow>(),
+    db.prepare("SELECT id, kind, version, title, notes, follow_up_on FROM counselling_records WHERE session_id = ? AND include_in_report = 1 AND deleted_at IS NULL ORDER BY created_at").bind(sessionId)
+      .all<{ id: string; kind: string; version: number; title: string; notes: string | null; follow_up_on: string | null }>()
+      .catch(() => ({ results: [] as { id: string; kind: string; version: number; title: string; notes: string | null; follow_up_on: string | null }[] })),
   ]);
   const msBy = new Map(ms.results.map((m) => [m.image_id, m]));
   const latestFinding = new Map<string, (typeof fs.results)[number]>();
@@ -42,6 +45,7 @@ export async function sessionReportContent(sessionId: string): Promise<ReportCon
     assessment: latest("assessment"),
     recommendations: latest("recommendations"),
     notes: sessRecs.results.filter((r) => r.kind === "note").map(rec),
+    counselling: counsel.results,
   };
 }
 

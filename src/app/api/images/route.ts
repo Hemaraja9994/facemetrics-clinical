@@ -1,5 +1,6 @@
 import { audit, env, handle, HttpError, newId, requireUser, str } from "@/lib/server/context";
 import { putPhoto } from "@/lib/server/photos";
+import { ensureClinicalSchema } from "@/lib/server/schema";
 import type { ViewId } from "@/lib/types";
 
 import { ALL_VIEWS as VIEWS } from "@/lib/modules/registry";
@@ -26,9 +27,10 @@ export const POST = handle(async (req: Request) => {
   const camera = str(form.get("camera_json") as string | null, 4000);
 
   if (!VIEWS.includes(view)) throw new HttpError(400, "Invalid view");
-  if (!(file instanceof File)) throw new HttpError(400, "File missing");
-  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw new HttpError(415, "Unsupported image type");
-  if (file.size > MAX_BYTES) throw new HttpError(413, "Image too large");
+  const localOnly = form.get("storage") === "local";
+  if (!localOnly && !(file instanceof File)) throw new HttpError(400, "File missing");
+  if (!localOnly && file instanceof File && !["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw new HttpError(415, "Unsupported image type");
+  if (!localOnly && file instanceof File && file.size > MAX_BYTES) throw new HttpError(413, "Image too large");
   if (!(width > 0 && height > 0)) throw new HttpError(400, "Invalid dimensions");
   if (!passed && !override) throw new HttpError(400, "Quality gate failed: an override reason is required");
   let source: string = "live";
@@ -41,13 +43,15 @@ export const POST = handle(async (req: Request) => {
   if (!s) throw new HttpError(404, "Session not found or photography consent missing");
 
   const id = newId("IM", 10);
-  const key = `sessions/${sessionId}/${id}.${file.type.split("/")[1]}`;
-  await putPhoto(key, file, { sessionId, view });
+  const mime = localOnly ? "image/jpeg" : (file as File).type;
+  const key = localOnly ? `local:${id}` : `sessions/${sessionId}/${id}.${mime.split("/")[1]}`;
+  if (!localOnly) await putPhoto(key, file as File, { sessionId, view });
+  await ensureClinicalSchema();
   await e.DB.prepare(
-    `INSERT INTO images (id, session_id, view, r2_key, width, height, mime, captured_at, quality_json, quality_passed, override_reason, camera_json, created_by)
-     VALUES (?,?,?,?,?,?,?,COALESCE(?, datetime('now')),?,?,?,?,?)`)
-    .bind(id, sessionId, view, key, width, height, file.type, takenAt, qualityJson, passed ? 1 : 0, override, camera, user.email).run();
-  await audit(user.email, source === "import" ? "import" : source === "upload" ? "upload" : "capture", "image", id, { sessionId, view, source, captured_at: takenAt, quality_passed: passed, override_reason: override });
+    `INSERT INTO images (id, session_id, view, r2_key, width, height, mime, captured_at, quality_json, quality_passed, override_reason, camera_json, created_by, storage)
+     VALUES (?,?,?,?,?,?,?,COALESCE(?, datetime('now')),?,?,?,?,?,?)`)
+    .bind(id, sessionId, view, key, width, height, mime, takenAt, qualityJson, passed ? 1 : 0, override, camera, user.email, localOnly ? "local" : "cloud").run();
+  await audit(user.email, source === "import" ? "import" : source === "upload" ? "upload" : "capture", "image", id, { sessionId, view, source, captured_at: takenAt, quality_passed: passed, override_reason: override, storage: localOnly ? "local" : "cloud" });
   return Response.json({ id }, { status: 201 });
 });
 

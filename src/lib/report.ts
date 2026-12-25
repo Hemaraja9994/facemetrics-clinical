@@ -17,6 +17,7 @@ export interface ReportContent {
   assessment: RecordOut | null;
   recommendations: RecordOut | null;
   notes: RecordOut[];
+  counselling: { id: string; kind: string; version: number; title: string; notes: string | null; follow_up_on: string | null }[];
 }
 
 export interface Signoff {

@@ -3,13 +3,18 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore } from "react";
-import { BookOpen, ChevronRight, Crosshair, CircleUser, ClipboardCheck, FlaskConical, House, IdCard, Info, PanelLeftClose, PanelLeftOpen, Plus, UserPlus, Users } from "lucide-react";
+import { BookOpen, ChevronRight, Crosshair, CircleUser, ClipboardCheck, FlaskConical, House, IdCard, Info, PanelLeftClose, PanelLeftOpen, Plus, Scale, Shield, Sparkles, UserPlus, Users, Activity } from "lucide-react";
 import { api } from "@/lib/client/api";
 import { initials } from "@/components/ui";
 import { FaceMetricsMark } from "@/components/graphics";
 import { TEAM_LINE } from "@/lib/team";
 import InstallButton from "@/components/InstallButton";
 import QuickSearch from "@/components/progress/QuickSearch";
+import IdleGuard from "@/components/IdleGuard";
+import { useAppSettings } from "@/lib/client/settings";
+import { applyLocale } from "@/lib/dates";
+import { clinicTitle } from "@/lib/settings";
+import { DEVICE_DISCLAIMER } from "@/lib/legal";
 
 interface Me { email: string; displayName: string | null; role: string }
 
@@ -27,13 +32,17 @@ const CALCARD: NavItem = { href: "/calibration-card", label: "Calibration card",
 const ABOUT: NavItem = { href: "/about", label: "About", short: "About", icon: Info, match: (p) => p.startsWith("/about") };
 const TEAM: NavItem = { href: "/users", label: "Team", short: "Team", icon: Users, match: (p) => p.startsWith("/users") };
 const ACCOUNT: NavItem = { href: "/account", label: "Account", short: "Account", icon: CircleUser, match: (p) => p.startsWith("/account") };
+const SIM: NavItem = { href: "/simulator", label: "Surgery simulator", short: "Sim", icon: Sparkles, match: (p) => p.startsWith("/simulator") };
+const DYNAMIC: NavItem = { href: "/dynamic", label: "Dynamic actions", short: "Dynamic", icon: Activity, match: (p) => p.startsWith("/dynamic") };
+const COMPLY: NavItem = { href: "/compliance", label: "Compliance", short: "Comply", icon: Shield, match: (p) => p.startsWith("/compliance") };
+const LEGAL: NavItem = { href: "/privacy", label: "Privacy & terms", short: "Legal", icon: Scale, match: (p) => p.startsWith("/privacy") || p.startsWith("/terms") || p.startsWith("/disclaimer") };
 
 /** Side menu groups (tablet rail and desktop sidebar). */
 const GROUPS: { title: string; items: NavItem[] }[] = [
-  { title: "Workspace", items: [DASHBOARD, SUBJECTS, REGISTER] },
+  { title: "Workspace", items: [DASHBOARD, SUBJECTS, REGISTER, SIM, DYNAMIC] },
   { title: "Research", items: [STUDY, RELIABILITY] },
-  { title: "Knowledge", items: [REFERENCE, CALCARD, ABOUT] },
-  { title: "Admin", items: [TEAM, ACCOUNT] },
+  { title: "Knowledge", items: [REFERENCE, CALCARD, ABOUT, LEGAL] },
+  { title: "Admin", items: [TEAM, COMPLY, ACCOUNT] },
 ];
 
 /** Phone bottom tab bar. */
@@ -63,6 +72,12 @@ function crumbsFor(path: string): Crumb[] {
     case "about": return [{ label: "About" }];
     case "users": return [{ label: "Team" }];
     case "account": return [{ label: "Account" }];
+    case "simulator": return [{ label: "Surgery simulator" }];
+    case "dynamic": return [{ label: "Dynamic actions" }];
+    case "compliance": return [{ label: "Compliance" }];
+    case "privacy": return [{ label: "Privacy notice" }];
+    case "terms": return [{ label: "Terms of use" }];
+    case "disclaimer": return [{ label: "Disclaimer" }];
     default: return [{ label: "FaceMetrics" }];
   }
 }
@@ -100,6 +115,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [custom, setCustom] = useState<{ path: string; crumbs: Crumb[] } | null>(null);
   const collapsed = useSyncExternalStore(subscribeSidebar, readSidebar, () => false);
+  const settings = useAppSettings();
+  useEffect(() => { if (settings) applyLocale(settings.locale, settings.time_zone); }, [settings]);
 
   useEffect(() => {
     if (pathname.startsWith("/login")) return;
@@ -115,6 +132,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   if (pathname.startsWith("/login")) return <>{children}</>;
 
   const who = me?.displayName || me?.email || "FaceMetrics";
+  const brand = settings ? clinicTitle(settings) : "FaceMetrics Clinical";
   const crumbs = custom && custom.path === pathname ? custom.crumbs : crumbsFor(pathname);
   const here = crumbs[crumbs.length - 1]?.label ?? "FaceMetrics";
 
@@ -124,7 +142,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       {/* Shown only when installed on Windows/desktop with the window-controls overlay: fills the window's own title strip. */}
       <div className="wco-strip" aria-hidden>
         <FaceMetricsMark size={20} />
-        <span className="font-semibold">FaceMetrics Clinical</span>
+        <span className="font-semibold">{brand}</span>
         <span className="opacity-60">· {here}</span>
       </div>
 
@@ -133,7 +151,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <Link href="/" className="side-brand" title="FaceMetrics Clinical">
             <FaceMetricsMark size={40} />
             <span className="side-text min-w-0">
-              <span className="block truncate text-[15px] font-bold leading-tight text-ink">FaceMetrics <span className="text-brand">Clinical</span></span>
+              <span className="block truncate text-[15px] font-bold leading-tight text-ink">{brand}</span>
               <span className="block truncate text-[11px] font-medium text-muted">Facial surgical measurement</span>
             </span>
           </Link>
@@ -180,6 +198,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 </ol>
               </nav>
               <div className="ml-auto flex shrink-0 items-center gap-2">
+                {settings?.photo_storage === "local" && <span className="hidden rounded-full bg-amber-100 px-2 py-1 text-[10px] font-semibold text-amber-900 sm:inline">Photos stay on this device</span>}
                 <QuickSearch />
                 <InstallButton />
                 <Link href="/subjects/new" className="title-action" aria-label="Register a new subject" title="Register a new subject">
@@ -196,11 +215,15 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </header>
 
-          <main id="main" tabIndex={-1} className="main-content">{children}</main>
+          <main id="main" tabIndex={-1} className="main-content">
+            <p className="mb-3 rounded-2xl border border-line bg-[#f8f6fd] px-3 py-2 text-[11px] text-muted">{DEVICE_DISCLAIMER}</p>
+            {children}
+          </main>
 
           <footer className="app-footer text-center text-xs text-muted">
             <p className="font-semibold text-brand-deep">{TEAM_LINE}</p>
             <p className="mt-1">Quantitative documentation for clinician interpretation. Not a diagnostic device. Millimetre values are shown only for calibrated images.</p>
+            <p className="mt-1"><Link className="link" href="/privacy">Privacy</Link> · <Link className="link" href="/terms">Terms</Link> · <Link className="link" href="/disclaimer">Disclaimer</Link></p>
           </footer>
         </div>
       </div>
@@ -216,6 +239,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           );
         })}
       </nav>
+      <IdleGuard />
     </CrumbContext.Provider>
   );
 }

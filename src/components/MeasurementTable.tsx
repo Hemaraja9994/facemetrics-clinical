@@ -3,6 +3,7 @@
 import type { MeasurementResult, ReferenceRange } from "@/lib/types";
 import { findReferences, rangePosition, refValueText } from "@/lib/reference/india";
 import { LANDMARK_BY_ID } from "@/lib/landmarks/catalog";
+import { formatMmWithMargin } from "@/lib/measure/scaleCheck";
 
 const FLAG_TEXT: Record<string, string> = {
   uncalibrated_mm_suppressed: "no mm yet – set a scale",
@@ -30,7 +31,10 @@ const isEstimated = (r: MeasurementResult) => r.flags.includes("estimated_scale"
 /** One-line value for reports and lists. */
 export function formatValue(r: MeasurementResult): string {
   if (r.value === null) return r.normalised ? `${r.normalised.value.toFixed(2)} × ${r.normalised.by} (no mm scale)` : "—";
-  if (r.unit === "mm") return `${isEstimated(r) ? "≈ " : ""}${r.value.toFixed(1)} mm${isEstimated(r) ? " (est.)" : ""}`;
+  if (r.unit === "mm") {
+    const pct = r.calibration === "scale_reference" ? (isEstimated(r) ? 8 : 2) : 0;
+    return pct ? formatMmWithMargin(r.value, pct, isEstimated(r)) : `${r.value.toFixed(1)} mm`;
+  }
   return r.unit === "deg" ? `${r.value.toFixed(1)}°` : r.unit === "%" ? `${r.value.toFixed(1)} %` : r.value.toFixed(3);
 }
 
@@ -39,7 +43,7 @@ export function valueParts(r: MeasurementResult): { main: string; sub?: string }
   const ratio = r.normalised ? `${r.normalised.value.toFixed(2)} × ${r.normalised.by}` : undefined;
   if (r.value === null && r.unit === "mm") return { main: "Set scale to see mm", sub: ratio ? `For now: ${ratio}` : undefined };
   if (r.value === null) return { main: "—" };
-  return { main: formatValue(r).replace(" (est.)", ""), sub: r.unit === "mm" && ratio ? `= ${ratio}` : undefined };
+  return { main: formatValue(r), sub: r.unit === "mm" && ratio ? `= ${ratio}` : undefined };
 }
 
 const RELIABILITY = (c: number) => (c < 0.6 ? { cls: "conf-low", text: "Review points" } : c < 0.8 ? { cls: "conf-mid", text: "Check points" } : { cls: "conf-good", text: "Reliable" });

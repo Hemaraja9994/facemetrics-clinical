@@ -146,6 +146,18 @@ export default function SessionReportPage() {
           )}
         </ReportSection>
 
+        {c.counselling?.length > 0 && (
+          <ReportSection title="Counselling simulations">
+            <p className="mb-2 text-xs text-muted">Simulation — visual counselling aid, not a surgical prediction.</p>
+            {c.counselling.map((x) => (
+              <div key={x.id} className="mb-2 text-sm">
+                <p className="font-semibold">{x.title} · v{x.version}</p>
+                {x.notes && <p className="whitespace-pre-wrap">{x.notes}</p>}
+              </div>
+            ))}
+          </ReportSection>
+        )}
+
         {c.notes.length > 0 && (
           <ReportSection title="Clinical notes">
             <ol className="space-y-2">
@@ -172,7 +184,7 @@ export default function SessionReportPage() {
           )}
         </ReportSection>
 
-        <ReportFooter generated={`Report code ${r.hash.slice(0, 16)} · printed ${formatDateTime(r.generated_at)} by ${r.generated_by}`} />
+        <ReportFooter footer={r.settings.report_footer} generated={`Report code ${r.hash.slice(0, 16)} · printed ${formatDateTime(r.generated_at)} by ${r.generated_by}`} />
       </article>
     </div>
   );

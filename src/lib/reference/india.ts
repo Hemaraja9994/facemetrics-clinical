@@ -145,7 +145,7 @@ export const INDIAN_REFERENCES: ReferenceRange[] = [
 export const PENDING_SOURCES = [
   { topic: "Angular nasal parameters (nasofrontal, columellolabial, nasofacial), north-east India, n=150", doi: "10.1007/s12663-023-02020-4" },
   { topic: "Angular soft-tissue profile norms, Indian adults 18–25 y, n=300", doi: "10.4103/ijdr.IJDR_496_16" },
-  { topic: "Facial and nasal soft-tissue norms, South Indian adults 18–30 y (Yenepoya), n=136", doi: "10.1007/s12663-024-02314-1" },
+  { topic: "Facial and nasal soft-tissue norms, South Indian adults 18–30 y, n=136", doi: "10.1007/s12663-024-02314-1" },
   { topic: "Agarwal S et al. Effect of Rhinoplasty on Various Angles of Nose on Ideal Position and Alignment in Indian Population. Indian J Otolaryngol Head Neck Surg. 2023;75(4):3229-3234. Pre/post rhinoplasty angles in 51 patients (a patient cohort, not a norm; cited in Dr Drishti's master table for context)", doi: "10.1007/s12070-023-03958-0" },
 ];
 
@@ -162,7 +162,13 @@ export function rowToRange(r: ReferenceRow): ReferenceRange {
  * optionally restricted to one population (multi-population selector).
  */
 export function findReferences(measurementId: string, sex?: "M" | "F", extra: ReferenceRange[] = [], population?: string): ReferenceRange[] {
-  return [...INDIAN_REFERENCES, ...BOOK_REFERENCES, ...extra].filter((r) => r.measurementId === measurementId && (!sex || r.sex === sex || r.sex === "all") && (!population || r.population === population));
+  return [...INDIAN_REFERENCES, ...BOOK_REFERENCES, ...extra].filter((r) => {
+    if (r.measurementId !== measurementId || (sex && r.sex !== sex && r.sex !== "all")) return false;
+    if (!population) return true;
+    if (population === "__south_india") return /india|kerala|mangaluru|nagpur|south/i.test(r.population) && !/aesthetic ideal/i.test(r.population);
+    if (population === "__global") return /aesthetic|ideal|textbook|master table/i.test(r.population);
+    return r.population === population;
+  });
 }
 
 export function populations(extra: ReferenceRange[] = []): string[] {

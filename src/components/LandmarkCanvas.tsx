@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Landmark, MeasurementResult, Point } from "@/lib/types";
+import { resolvePhotoSrc } from "@/lib/client/localPhotos";
 
 /** Point colours follow the measurement guide's review states. */
 export const POINT_COLOURS = { good: "#16a34a", check: "#d97706", low: "#dc2626", clinician: "#2563eb" } as const;
@@ -114,7 +115,10 @@ function useDisplayImage(src: string): { url: string | null; failed: boolean } {
       try {
         const img = new Image();
         img.decoding = "async";
-        img.src = src;
+        let loadSrc = src;
+        const m = /^\/api\/images\/([^/]+)\/file/.exec(src);
+        if (m) loadSrc = await resolvePhotoSrc(m[1]);
+        img.src = loadSrc;
         await img.decode();
         const long = Math.max(img.naturalWidth, img.naturalHeight);
         let url = src;

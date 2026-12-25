@@ -6,6 +6,7 @@ import { api } from "@/lib/client/api";
 import { useMe } from "@/lib/client/me";
 import { formatDateTime } from "@/lib/dates";
 import type { Extracted } from "@/lib/client/extract";
+import { findPii, redactPii } from "@/lib/pii";
 
 const ACCEPT = "application/pdf,image/jpeg,image/png,image/webp";
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -114,6 +115,12 @@ export default function RecordUpload({ sessionId, onText }: { sessionId: string;
       {pending && !busy && (
         <div className="extract-preview">
           <p className="text-sm font-semibold text-ink">{pending.file.name}</p>
+          {pending.result.text && findPii(pending.result.text).length > 0 && (
+            <div className="rounded-xl bg-amber-50 p-2 text-xs text-amber-950">
+              <p>This text may contain names, phone numbers or hospital IDs. The stored file name is replaced with a coded name. You can redact the text before saving.</p>
+              <button type="button" className="btn-secondary mt-2 !py-1 text-xs" onClick={() => setPending({ ...pending, result: { ...pending.result, text: redactPii(pending.result.text) } })}>Redact likely identifiers</button>
+            </div>
+          )}
           {pending.result.text ? (
             <>
               <p className="text-xs text-muted">

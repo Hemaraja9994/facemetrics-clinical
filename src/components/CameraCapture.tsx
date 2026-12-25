@@ -7,10 +7,12 @@ import { blendshapeMap, getImageLandmarker, getVideoLandmarker } from "@/lib/cli
 import { meshToLandmarks, MODEL_VERSION } from "@/lib/landmarks/fromMesh";
 import { VIEW_LABELS } from "@/lib/modules/registry";
 import { detectCard } from "@/lib/calibration/card";
-import { Camera, SwitchCamera } from "lucide-react";
+import { Camera, Mic, MicOff, SwitchCamera } from "lucide-react";
 import { QualityChecklist, QualityMeter } from "@/components/QualityChecklist";
 import dynamic from "next/dynamic";
 import { isChunkLoadError, reloadForNewVersion } from "@/lib/client/newVersion";
+import { useVoiceCommands } from "@/lib/client/voice";
+import type { VoiceCommand } from "@/lib/voice";
 
 const PoseGuide3D = dynamic(() => import("@/components/pose/PoseGuide3D"), { ssr: false });
 
@@ -42,7 +44,13 @@ export interface CaptureResult {
  * The stored photo and its landmarks are never mirrored: the patient's right stays on the photo's left,
  * as in standard clinical photographs, and every left/right label names the patient's true side.
  */
-export default function CameraCapture({ view, onCapture }: { view: ViewId; onCapture: (r: CaptureResult) => Promise<void> }) {
+export default function CameraCapture({ view, onCapture, ghostSrc, onNextView, onMeasure }: {
+  view: ViewId;
+  onCapture: (r: CaptureResult) => Promise<void>;
+  ghostSrc?: string | null;
+  onNextView?: () => void;
+  onMeasure?: () => void;
+}) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const statsCanvas = useRef<HTMLCanvasElement | null>(null);
@@ -69,6 +77,13 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
   const lastFace = useRef<NormLm[] | null>(null);
   const [card, setCard] = useState<"none" | "found" | "tilted">("none");
   const cardCanvas = useRef<HTMLCanvasElement | null>(null);
+  const [ghostPref, setGhostPref] = useState(true);
+  const ghostOn = ghostPref && !!ghostSrc;
+  const [ghostOpacity, setGhostOpacity] = useState(0.35);
+  const [autoShutter, setAutoShutter] = useState(false);
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const [voiceOn, setVoiceOn] = useState(false);
+  const passSince = useRef<number | null>(null);
 
   // Start camera
   useEffect(() => {
@@ -223,6 +238,27 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
   const failing = report?.checks.filter((c) => !c.passed && c.severity === "required") ?? [];
   const topHint = failing.find((c) => c.hint)?.hint;
 
+  useEffect(() => {
+    if (!autoShutter || busy || !report?.passed) { passSince.current = null; return; }
+    if (passSince.current === null) passSince.current = Date.now();
+    const t = window.setInterval(() => {
+      const elapsed = Date.now() - (passSince.current ?? Date.now());
+      const left = Math.max(0, 3 - Math.floor(elapsed / 1000));
+      setCountdown(left);
+      if (elapsed >= 3000) { passSince.current = null; setCountdown(null); void capture(); }
+    }, 200);
+    return () => window.clearInterval(t);
+  }, [autoShutter, busy, report?.passed, capture]);
+
+  const onVoice = (cmd: VoiceCommand) => {
+    if (cmd === "capture" || cmd === "save") void capture();
+    else if (cmd === "next_view") onNextView?.();
+    else if (cmd === "retake") { setShowOverride(false); setOverride(""); }
+    else if (cmd === "measure") onMeasure?.();
+    else if (cmd === "stop") setVoiceOn(false);
+  };
+  const voice = useVoiceCommands(onVoice, voiceOn);
+
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
       {/* self-start: in the two-column (desktop) layout the grid would otherwise stretch this frame to the side
@@ -231,7 +267,14 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
         {/* The overlay sits in the same box as the video, so its guides and landmark dots line up at any window size. */}
         <div className="relative">
           <video ref={videoRef} playsInline muted className="block w-full" style={{ transform: mirrored ? "scaleX(-1)" : undefined }} />
+          {ghostOn && ghostSrc && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={ghostSrc} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover" style={{ opacity: ghostOpacity, transform: mirrored ? "scaleX(-1)" : undefined }} />
+          )}
           <canvas ref={overlayRef} className="pointer-events-none absolute inset-0 h-full w-full" style={{ transform: mirrored ? "scaleX(-1)" : undefined }} />
+          {countdown !== null && autoShutter && report?.passed && (
+            <div className="absolute inset-0 grid place-items-center bg-black/25 text-6xl font-bold text-white" aria-live="assertive">{countdown || "•"}</div>
+          )}
         </div>
         <div className="absolute left-3 right-3 top-3 flex items-center justify-between rounded-full bg-[#3b1d9e]/90 px-3 py-2 text-sm text-white">
           <span className="font-semibold">{VIEW_LABELS[view]}</span>
@@ -256,6 +299,30 @@ export default function CameraCapture({ view, onCapture }: { view: ViewId; onCap
           </button>
           {!deviceId && <button onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))} className="btn-secondary" title="Switch camera"><SwitchCamera className="size-4" aria-hidden /> Switch camera</button>}
         </div>
+        <label className="flex items-start gap-2 text-xs">
+          <input type="checkbox" className="mt-0.5 size-4 accent-[#5b30d9]" checked={autoShutter} onChange={(e) => setAutoShutter(e.target.checked)} />
+          <span><span className="font-semibold text-ink">Auto-shutter when quality checks pass</span><span className="block text-muted">A 3-second countdown starts once every required check is green. Useful when gloved.</span></span>
+        </label>
+        {voice.supported ? (
+          <button type="button" className={voiceOn ? "btn-primary w-full" : "btn-secondary w-full"} onClick={() => setVoiceOn(!voiceOn)}>
+            {voiceOn ? <Mic className="size-4" aria-hidden /> : <MicOff className="size-4" aria-hidden />}
+            {voiceOn ? (voice.listening ? "Listening: capture, next view, retake, measure" : "Starting microphone…") : "Hands-free voice commands"}
+          </button>
+        ) : (
+          <p className="text-xs text-muted">Voice commands need a browser with speech recognition. Use the buttons above instead.</p>
+        )}
+        {voiceOn && voice.heard && <p className="text-xs text-muted">Heard: {voice.heard}</p>}
+        {ghostSrc && (
+          <div className="space-y-1 rounded-2xl bg-[#f6f3fc] p-3 text-xs">
+            <label className="flex items-center gap-2 font-semibold text-ink">
+              <input type="checkbox" checked={ghostOn} onChange={(e) => setGhostPref(e.target.checked)} /> Ghost overlay of the earlier photo
+            </label>
+            <label className="block">Opacity
+              <input type="range" min={0.1} max={0.7} step={0.05} value={ghostOpacity} onChange={(e) => setGhostOpacity(Number(e.target.value))} className="mt-1 w-full" />
+            </label>
+            <p className="text-muted">Match the live face to the faint earlier photo so follow-up framing and pose stay the same.</p>
+          </div>
+        )}
         {showOverride && !report?.passed && (
           <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm">
             <label htmlFor="override-reason" className="block font-medium">Why are you saving a photo that failed the quality checks? This is recorded in the audit trail.</label>
