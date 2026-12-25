@@ -19,7 +19,7 @@ export default function ContinueCard({ me }: { me?: string | null }) {
     return (
       <section className="continue-card is-clear" aria-label="Pick up where you left off">
         <Sparkles className="size-6 shrink-0 text-accent-deep" aria-hidden />
-        <div className="min-w-0 flex-1"><p className="font-semibold text-ink">Every session is complete</p><p className="text-sm text-muted">Photos, landmark checks, assessments and sign-offs are all done.</p></div>
+        <div className="w-full min-w-0 flex-1"><p className="font-semibold text-ink">Every session is complete</p><p className="text-sm text-muted">Photos, landmark checks, assessments and sign-offs are all done.</p></div>
         <Link href="/subjects/new" className="btn-secondary shrink-0">Register subject</Link>
       </section>
     );
@@ -31,7 +31,7 @@ export default function ContinueCard({ me }: { me?: string | null }) {
   return (
     <section className="continue-card" aria-labelledby="continue-h">
       <ProgressRing value={sum.completion} size={64} stroke={7} label={`Session ${Math.round(sum.completion * 100)}% complete`} />
-      <div className="min-w-0 flex-1">
+      <div className="w-full min-w-0 flex-1">
         <p id="continue-h" className="text-[11px] font-bold uppercase tracking-wider text-accent-deep">Pick up where you left off</p>
         <p className="mt-0.5 flex items-center gap-1.5 truncate font-semibold text-ink">
           <ModuleIcon module={s.module} className="size-4 shrink-0 text-brand" />{mod?.name ?? s.module} · {timepointLabel(s.timepoint)}

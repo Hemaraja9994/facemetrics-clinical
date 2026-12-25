@@ -102,7 +102,7 @@ export default function TrackingPage() {
             <div className="flex flex-wrap items-end justify-between gap-3">
               <h2 id="meas-title" className="h2">Measurements across sessions</h2>
               {trended.length > 0 && (
-                <label className="block min-w-[240px]">
+                <label className="block w-full min-w-0 sm:min-w-[240px] sm:w-auto">
                   <span className="label">Measurement</span>
                   <select className="input" value={chosen ? `${chosen.id}|${chosen.unit}` : ""} onChange={(e) => setPick(e.target.value)}>
                     {trended.map((s) => <option key={`${s.id}|${s.unit}`} value={`${s.id}|${s.unit}`}>{s.name} ({s.points.length} {s.points.length === 1 ? "session" : "sessions"})</option>)}

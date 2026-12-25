@@ -46,7 +46,7 @@ export default function Dashboard() {
         <StudyGlance />
       </div>
 
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+      <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-3 sm:gap-3">
         <StatTile tone="blue" icon={Layers} label="Sessions" value={sessions ? String(sessions.length) : "—"} />
         <StatTile tone="pink" icon={ImageIcon} label="Photos" value={photos === null ? "—" : String(photos)} />
         <StatTile tone="orange" icon={CalendarDays} label="Latest" value={latest} />
@@ -63,7 +63,7 @@ export default function Dashboard() {
 
       <section aria-labelledby="modules-h">
         <h2 id="modules-h" className="h2 mb-2">Surgical modules</h2>
-        <div className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3 xl:grid-cols-5">
+        <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 sm:gap-3 md:grid-cols-3 xl:grid-cols-5">
           {MODULES.map((m) => (
             <Link key={m.id} href={`/reference#mod-${m.id}`} className="module-tile">
               <span className="module-icon"><ModuleIcon module={m.id} className="size-6" /></span>

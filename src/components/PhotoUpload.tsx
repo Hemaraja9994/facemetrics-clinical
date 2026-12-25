@@ -110,8 +110,8 @@ export default function PhotoUpload({ view, onSave }: { view: ViewId; onSave: (r
       <aside className="card space-y-3">
         {res ? (
           <>
-            <div className="flex gap-2">
-              <button onClick={save} disabled={!!busy} className={`flex-1 rounded-full px-4 py-3 text-base font-semibold text-white disabled:opacity-50 ${res.quality.passed ? "bg-emerald-700 hover:bg-emerald-800" : "bg-[#5a5470]"}`}>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <button onClick={save} disabled={!!busy} className={`min-h-11 flex-1 rounded-full px-4 py-3 text-base font-semibold text-white disabled:opacity-50 ${res.quality.passed ? "bg-emerald-700 hover:bg-emerald-800" : "bg-[#5a5470]"}`}>
                 {busy === "Saving…" ? "Saving…" : res.quality.passed ? "Save photo" : "Save anyway…"}
               </button>
               <button className="btn-secondary" disabled={!!busy} onClick={() => input.current?.click()}>Choose another</button>

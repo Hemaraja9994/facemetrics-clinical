@@ -34,7 +34,7 @@ export default function DashboardPanels() {
     <>
       <section aria-labelledby="attn-h" className="space-y-3">
         <h2 id="attn-h" className="h2">Needs attention</h2>
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-3 sm:gap-3">
           <StatTile tone="orange" icon={CalendarClock} label={overdue ? `Follow-ups · ${overdue} overdue` : "Follow-ups in 14 days"} value={String(d.follow_ups.length)} />
           <StatTile tone="violet" icon={Signature} label="Reports to sign" value={String(d.unsigned.length)} />
           <StatTile tone="blue" icon={ClipboardPen} label="To assess" value={String(d.unassessed.length)} />
@@ -60,7 +60,7 @@ export default function DashboardPanels() {
           {d.modules.length === 0 ? <p className="text-sm text-muted">No sessions yet.</p> : (
             <ul className="space-y-2.5">
               {d.modules.map((m) => (
-                <li key={m.module} className="grid grid-cols-[minmax(0,9rem)_1fr_2.5rem] items-center gap-3 text-sm">
+                <li key={m.module} className="grid grid-cols-[minmax(0,7.5rem)_1fr_2.5rem] items-center gap-2 text-sm sm:grid-cols-[minmax(0,9rem)_1fr_2.5rem] sm:gap-3">
                   <span className="truncate text-ink">{modName(m.module)}</span>
                   <span className="bar-track" aria-hidden><span className="bar-fill" style={{ width: `${(m.n / max) * 100}%` }} /></span>
                   <span className="text-right font-semibold tabular-nums text-ink">{m.n}</span>

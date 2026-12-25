@@ -73,7 +73,7 @@ export default function Login() {
           </div>
           <WaveDivider />
         </div>
-        <div className="space-y-4 px-6 pb-7 pt-2">
+        <div className="space-y-4 px-4 pb-7 pt-2 sm:px-6">
           <div>
             <h1 className="text-[1.65rem] font-bold leading-tight tracking-tight text-ink">FaceMetrics Clinical</h1>
             <h2 className="mt-1 text-base font-semibold text-brand-deep">{mode === "login" ? "Sign in" : "First-time setup"}</h2>

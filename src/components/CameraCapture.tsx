@@ -293,8 +293,8 @@ export default function CameraCapture({ view, onCapture, ghostSrc, onNextView, o
       </div>
 
       <aside className="card min-w-0 space-y-3">
-        <div className="flex gap-2">
-          <button onClick={capture} disabled={busy || !report} className={`flex-1 rounded-full px-4 py-3 text-base font-semibold text-white disabled:opacity-50 ${report?.passed ? "bg-emerald-700 hover:bg-emerald-800" : "bg-[#5a5470]"}`}>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <button onClick={capture} disabled={busy || !report} className={`min-h-11 flex-1 rounded-full px-4 py-3 text-base font-semibold text-white disabled:opacity-50 ${report?.passed ? "bg-emerald-700 hover:bg-emerald-800" : "bg-[#5a5470]"}`}>
             {busy ? "Saving…" : report?.passed ? "Capture" : showOverride ? "Save with this reason" : "Capture anyway…"}
           </button>
           {!deviceId && <button onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))} className="btn-secondary" title="Switch camera"><SwitchCamera className="size-4" aria-hidden /> Switch camera</button>}

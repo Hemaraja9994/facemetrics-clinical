@@ -72,7 +72,7 @@ export default function Subjects() {
               {r.modules && <p className="text-xs text-muted">{r.modules.split(",").map((m) => MODULES.find((x) => x.id === m)?.name ?? m).join(", ")}</p>}
               <p className="text-xs text-muted">Research consent {r.consent_research ? "Yes" : "No"} · {r.session_count} sessions · last {formatDate(r.last_session)}</p>
             </div>
-            <span className="value-pill" title="Retain until">{formatDate(r.retention_until)}</span>
+            <span className="value-pill max-w-[7.5rem] shrink-0 truncate" title="Retain until">{formatDate(r.retention_until)}</span>
           </div>
         ))}
       </div>

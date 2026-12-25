@@ -401,7 +401,7 @@ export default function ImagePage() {
               <div className="space-y-2 rounded-2xl bg-[#f6f3fc] p-3">
                 <p className="text-xs">Measure one distance on the patient with a caliper and type it here. The app uses it to scale the whole photo.</p>
                 <select className="input" value={caliperPair} onChange={(e) => setCaliperPair(e.target.value)}>{caliperChoices.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select>
-                <div className="flex items-center gap-2"><input className="input w-28" type="number" inputMode="decimal" step="0.1" placeholder="e.g. 32.5" value={caliperMm} onChange={(e) => setCaliperMm(e.target.value)} /> mm
+                <div className="flex flex-wrap items-center gap-2"><input className="input w-28" type="number" inputMode="decimal" step="0.1" placeholder="e.g. 32.5" value={caliperMm} onChange={(e) => setCaliperMm(e.target.value)} /> mm
                   <button className="btn-primary" onClick={applyCaliper}>Apply</button><button className="btn-secondary" onClick={() => setScaleTool("")}>Cancel</button></div>
                 <p className="text-[11px] text-muted">Check the two points of that pair sit exactly where you placed the caliper tips.</p>
               </div>
@@ -409,7 +409,7 @@ export default function ImagePage() {
             {calibrating && (
               <div className="space-y-2 rounded-2xl bg-[#f6f3fc] p-3">
                 <p className="text-xs">Click two points a known distance apart on a ruler or card held beside the face, then enter that distance.</p>
-                <div className="flex items-center gap-2"><input className="input w-24" type="number" value={calMm} onChange={(e) => setCalMm(e.target.value)} /> mm
+                <div className="flex flex-wrap items-center gap-2"><input className="input w-24" type="number" value={calMm} onChange={(e) => setCalMm(e.target.value)} /> mm
                   <button className="btn-primary" onClick={applyCalibration}>Apply</button><button className="btn-secondary" onClick={() => setCalibrating(false)}>Cancel</button></div>
               </div>
             )}
