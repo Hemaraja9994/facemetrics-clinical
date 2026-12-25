@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -15,3 +16,9 @@ fs.mkdirSync(path.dirname(dest), { recursive: true });
 fs.rmSync(dest, { recursive: true, force: true });
 fs.cpSync(src, dest, { recursive: true });
 console.log(`Copied OpenNext cache to ${path.relative(root, dest)}`);
+
+const bundled = spawnSync(process.execPath, [path.join(root, "scripts", "bundle-open-next-worker.mjs")], {
+  cwd: root,
+  stdio: "inherit",
+});
+if (bundled.status !== 0) process.exit(bundled.status ?? 1);
