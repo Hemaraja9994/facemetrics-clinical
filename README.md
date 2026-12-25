@@ -89,7 +89,7 @@ To run the real Cloudflare runtime locally: `npm run preview`.
      "INSERT INTO users (email, display_name, role) VALUES ('surgeon@yourhospital.org','Dr X','surgeon')"
    ```
    Then deactivate the development user: `UPDATE users SET active = 0 WHERE email = 'dev.surgeon@example.org'`.
-5. Deploy: `npm run deploy`. To deploy automatically from GitHub instead (Workers → Settings → Build), set **Build command** `npx opennextjs-cloudflare build && node scripts/copy-open-next-cache.mjs` and **Deploy command** `npx wrangler d1 migrations apply facemetrics --remote && npx opennextjs-cloudflare deploy`, so new database migrations run before each deploy. The Worker linked to GitHub must be the one named `facemetrics` (the `name` in `wrangler.jsonc`).
+5. Deploy: `npm run deploy`. To deploy automatically from GitHub instead (Workers → Settings → Build), set **Build command** `npx opennextjs-cloudflare build && node scripts/copy-open-next-cache.mjs` and **Deploy command** `npx wrangler d1 migrations apply facemetrics --remote && npx opennextjs-cloudflare deploy`, so new database migrations run before each deploy. The Worker linked to GitHub must be the one named `facemetrics` (the `name` in `wrangler.jsonc`). `wrangler.jsonc` points `main` at `worker.ts`, which serves static files and loads the OpenNext worker.
 6. **Sign-in (built in, free).** The app has its own email + password login (`AUTH_MODE` = `"password"`).
    - Set a one-time setup code: `npx wrangler secret put SETUP_CODE` (12+ random characters).
    - Open the site → **Sign in → First-time setup**, enter the admin e-mail (must already be in `users`), the setup code and a new password.
