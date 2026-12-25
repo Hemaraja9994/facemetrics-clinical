@@ -1,36 +1,27 @@
 /**
  * Production entry point.
  *
- * OpenNext's generated worker is loaded only inside fetch so a startup failure
- * can be caught and reported instead of becoming Cloudflare Error 1101.
- * Static files are served from the ASSETS binding first, which keeps icons,
- * scripts, and styles available even if the Next.js isolate throws.
+ * This file stays separate from the OpenNext bundle so /__worker_health can
+ * answer even when the Next.js isolate fails during startup. OpenNext is
+ * imported only for application requests.
  */
-
-interface WorkerEnv {
-  ASSETS?: Fetcher;
-}
-
-interface OpenNextWorker {
-  fetch(request: Request, env: WorkerEnv, ctx: ExecutionContext): Promise<Response>;
-}
 
 const STATIC_PREFIXES = ["/_next/static/", "/icons/", "/vendor/", "/models/", "/mediapipe/"];
 const STATIC_FILES = new Set(["/favicon.ico", "/sw.js", "/manifest.webmanifest"]);
 
-function isStaticAssetPath(pathname: string): boolean {
+function isStaticAssetPath(pathname) {
   if (STATIC_FILES.has(pathname)) return true;
   if (STATIC_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return true;
   return /\.[a-zA-Z0-9]+$/.test(pathname) && !pathname.startsWith("/api/");
 }
 
-function errorMessage(err: unknown): string {
+function errorMessage(err) {
   if (err instanceof Error) return `${err.name}: ${err.message}`;
   return String(err);
 }
 
 const worker = {
-  async fetch(request: Request, env: WorkerEnv, ctx: ExecutionContext): Promise<Response> {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
     if (url.pathname === "/__worker_health") {
@@ -46,8 +37,7 @@ const worker = {
     }
 
     try {
-      // Loaded here so a module-evaluation failure becomes a caught response.
-      const mod = await import("./.open-next/worker.js") as { default: OpenNextWorker };
+      const mod = await import("./opennext-bundle.js");
       return await mod.default.fetch(request, env, ctx);
     } catch (err) {
       const message = errorMessage(err);
