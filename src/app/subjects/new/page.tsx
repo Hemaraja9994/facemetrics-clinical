@@ -5,6 +5,8 @@ import { useState } from "react";
 import { api } from "@/lib/client/api";
 import { PageHero } from "@/components/ui";
 import { ArrowLeft, ArrowRight, ClipboardList, ShieldCheck, UserRound } from "lucide-react";
+import { CONSENT_LANGUAGES, PATIENT_CONSENT_NOTICE } from "@/lib/legal";
+import { needsGuardian } from "@/lib/consent";
 
 const STEPS = [
   { title: "About", hint: "Age, sex, skin tone, background", icon: UserRound },
@@ -16,7 +18,7 @@ const REGIONS = ["South India", "North India", "East India", "West India", "Cent
 
 export default function NewSubject() {
   const router = useRouter();
-  const [f, setF] = useState({ age_years: "", sex: "unspecified", ancestry_region: "", family_origin_region: "", skin_tone: "", previous_surgery: "", trauma: "", medical_history: "", consent_photography: false, consent_research: false, consent_publication: false, retention_years: "10" });
+  const [f, setF] = useState({ age_years: "", sex: "unspecified", ancestry_region: "", family_origin_region: "", skin_tone: "", previous_surgery: "", trauma: "", medical_history: "", consent_photography: false, consent_research: false, consent_publication: false, retention_years: "10", consent_language: "en", guardian_name: "", guardian_relation: "", guardian_consent: false });
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const [step, setStep] = useState(0);
   const last = step === STEPS.length - 1;
@@ -65,6 +67,17 @@ export default function NewSubject() {
       </section>}
       {step === 2 && <section className="card space-y-2 text-sm">
         <h2 className="h2">Consent & retention</h2>
+        <p className="whitespace-pre-wrap rounded-2xl bg-[#f6f3fc] p-3 text-xs">{PATIENT_CONSENT_NOTICE}</p>
+        <label className="block"><span className="label">Language of consent</span>
+          <select className="input" value={f.consent_language} onChange={(e) => set("consent_language", e.target.value)}>{CONSENT_LANGUAGES.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</select></label>
+        {needsGuardian(f.age_years ? Number(f.age_years) : null) && (
+          <div className="space-y-2 rounded-2xl border border-amber-200 bg-amber-50 p-3">
+            <p className="text-xs font-semibold">This subject is under 18. Parent or guardian consent is required.</p>
+            <input className="input" placeholder="Guardian name" value={f.guardian_name} onChange={(e) => set("guardian_name", e.target.value)} />
+            <input className="input" placeholder="Relationship" value={f.guardian_relation} onChange={(e) => set("guardian_relation", e.target.value)} />
+            <label className="consent-row"><input type="checkbox" checked={f.guardian_consent} onChange={(e) => set("guardian_consent", e.target.checked)} /> Guardian consent obtained</label>
+          </div>
+        )}
         <label className="consent-row"><input type="checkbox" checked={f.consent_photography} onChange={(e) => set("consent_photography", e.target.checked)} /> Written consent for clinical photography obtained (required)</label>
         <label className="consent-row"><input type="checkbox" checked={f.consent_research} onChange={(e) => set("consent_research", e.target.checked)} /> Consent for use of de-identified data in research</label>
         <label className="consent-row"><input type="checkbox" checked={f.consent_publication} onChange={(e) => set("consent_publication", e.target.checked)} /> Consent for publication of images</label>
@@ -75,7 +88,7 @@ export default function NewSubject() {
       <div className="flex flex-wrap items-center gap-2">
         {step > 0 && <button type="button" className="btn-secondary" onClick={() => setStep(step - 1)}><ArrowLeft className="size-4" aria-hidden />Back</button>}
         {last
-          ? <button className="btn-primary" disabled={busy || !f.consent_photography}>{busy ? "Saving…" : "Register subject"}</button>
+          ? <button className="btn-primary" disabled={busy || !f.consent_photography || (needsGuardian(f.age_years ? Number(f.age_years) : null) && !f.guardian_consent)}>{busy ? "Saving…" : "Register subject"}</button>
           : <button className="btn-primary">Next: {STEPS[step + 1].title}<ArrowRight className="size-4" aria-hidden /></button>}
         {last && !f.consent_photography && <span className="text-xs text-muted">Record photography consent to register.</span>}
       </div>

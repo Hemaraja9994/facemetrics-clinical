@@ -14,6 +14,7 @@ export const GET = handle(async (req: Request, { params }: Ctx) => {
   const session = await db.prepare(
     "SELECT s.id, s.subject_id, s.module, s.timepoint, s.days_from_surgery, s.procedure, s.created_at, p.age_years, p.sex, p.consent_research, p.consent_publication FROM sessions s JOIN subjects p ON p.id = s.subject_id WHERE s.id = ? AND p.deleted_at IS NULL").bind(id).first();
   if (!session) throw new HttpError(404, "Session not found");
+  if (!(session as { consent_research?: number }).consent_research) throw new HttpError(403, "Research consent is required before exporting this session for a study");
   const { results: images } = await db.prepare("SELECT id, view, width, height, captured_at, quality_passed, override_reason, quality_json, json_extract(camera_json, '$.source') AS source FROM images WHERE session_id = ? AND deleted_at IS NULL").bind(id).all<Record<string, unknown>>();
   const out = [];
   for (const img of images) {

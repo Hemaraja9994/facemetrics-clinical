@@ -49,6 +49,9 @@ export default function SessionPage() {
         subtitle={<>Session <span className="font-mono">{d.session.id}</span> · Subject <Link className="font-semibold underline" href={`/subjects/${d.session.subject_id}`}>{d.session.subject_id}</Link>{d.session.procedure ? ` · ${d.session.procedure}` : ""}</>}
         actions={<>
           <Link className="btn-on-dark" href={`/sessions/${id}/report`}><FileText className="size-4" aria-hidden />Report and sign-off</Link>
+          <Link className="btn-ghost-dark" href={`/sessions/${id}/counselling`}>Counselling sheet</Link>
+          <Link className="btn-ghost-dark" href={`/simulator?session=${id}`}>Simulator</Link>
+          <Link className="btn-ghost-dark" href={`/dynamic?session=${id}`}>Dynamic actions</Link>
           <a className="btn-ghost-dark" href={`/api/sessions/${id}/export`}>Export JSON</a>
         </>}
       />

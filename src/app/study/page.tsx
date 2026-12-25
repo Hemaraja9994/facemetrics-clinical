@@ -49,7 +49,8 @@ export default function StudyPage() {
   return (
     <div className="space-y-5">
       <PageHero icon={<FlaskConical className="size-7" aria-hidden />} title="Study cockpit"
-        subtitle={d.mode === "research" ? "Clinical validation study: enrolment, follow-up and reliability at a glance" : "Enrolment, follow-up and reliability at a glance"} />
+        subtitle={d.mode === "research" ? "Clinical validation study: enrolment, follow-up and reliability at a glance" : "Enrolment, follow-up and reliability at a glance"}
+        actions={<a className="btn-on-dark" href="/api/study/export">Study-wide de-identified CSV</a>} />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <EnrolmentCard d={d} isAdmin={role === "admin"} onSaved={load} />

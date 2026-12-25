@@ -26,7 +26,7 @@ export const DELETE = handle(async (req: Request, { params }: Ctx) => {
   const e = env();
   const img = await e.DB.prepare("SELECT r2_key FROM images WHERE id = ? AND deleted_at IS NULL").bind(id).first<{ r2_key: string }>();
   if (!img) throw new HttpError(404, "Image not found");
-  await deletePhoto(img.r2_key);
+  if (!img.r2_key.startsWith("local:")) await deletePhoto(img.r2_key);
   await e.DB.prepare("UPDATE images SET deleted_at = datetime('now') WHERE id = ?").bind(id).run();
   await audit(user.email, "delete", "image", id, { reason });
   return Response.json({ ok: true });

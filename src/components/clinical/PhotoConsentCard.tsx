@@ -62,7 +62,7 @@ export default function PhotoConsentCard({ subjectId, onChanged }: { subjectId: 
 
 function ConsentForm({ subjectId, current, onDone }: { subjectId: string; current: Record<ConsentScope, ConsentNow>; onDone: (changed: boolean) => void }) {
   const [today] = useState(() => new Date().toISOString().slice(0, 10));
-  const [v, setV] = useState<Record<ConsentScope, ConsentStatus>>({ clinical: current.clinical.status, teaching: current.teaching.status, publication: current.publication.status });
+  const [v, setV] = useState<Record<ConsentScope, ConsentStatus>>({ clinical: current.clinical.status, teaching: current.teaching.status, publication: current.publication.status, research: current.research.status });
   const [signed, setSigned] = useState(today);
   const [formRef, setFormRef] = useState("");
   const [note, setNote] = useState("");

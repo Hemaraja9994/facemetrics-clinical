@@ -61,6 +61,7 @@ export default function SubjectPage() {
           <Link href={`/subjects/${id}/tracking`} className="btn-on-dark"><LineChart className="size-4" aria-hidden /> Tracking</Link>
           <Link href={`/subjects/${id}/compare`} className="btn-ghost-dark"><GitCompare className="size-4" aria-hidden /> Compare timepoints</Link>
           <Link href={`/subjects/${id}/import`} className="btn-ghost-dark"><ImageUp className="size-4" aria-hidden /> Import earlier photos</Link>
+          <a href={`/api/subjects/${id}/export`} className="btn-ghost-dark">Export all records</a>
         </>}
       />
       <JourneyBar subjectId={id} refreshKey={clinical.data ? 1 : 0} />
@@ -119,6 +120,30 @@ export default function SubjectPage() {
         <label className="block"><span className="label">Indication</span><input className="input" value={ns.indication} onChange={(e) => setNs({ ...ns, indication: e.target.value })} /></label>
         <div className="sm:col-span-5"><button className="btn-primary">Start session</button> {err && <span className="ml-2 text-sm text-red-700">{err}</span>}</div>
       </form>
+      <AdminDelete subjectId={id} />
     </div>
+  );
+}
+
+function AdminDelete({ subjectId }: { subjectId: string }) {
+  const router = useRouter();
+  const [reason, setReason] = useState("");
+  const [err, setErr] = useState("");
+  async function del() {
+    if (!reason.trim()) { setErr("A reason is required"); return; }
+    if (!confirm(`Permanently delete ${subjectId} and all related files?`)) return;
+    try {
+      await api(`/api/subjects/${subjectId}`, { method: "DELETE", json: { reason } });
+      router.push("/subjects");
+    } catch (e) { setErr((e as Error).message); }
+  }
+  return (
+    <section className="card space-y-2 border-red-200">
+      <h2 className="h2 text-red-800">Delete subject (admin)</h2>
+      <p className="text-xs text-muted">Permanently removes photographs, uploaded records, notes, questionnaires, landmarks and counselling records. The audit trail is kept.</p>
+      <input className="input" placeholder="Reason for deletion" value={reason} onChange={(e) => setReason(e.target.value)} />
+      <button type="button" className="btn-secondary" onClick={() => void del()}>Delete subject</button>
+      {err && <p className="text-sm text-red-700">{err}</p>}
+    </section>
   );
 }

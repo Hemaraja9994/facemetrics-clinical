@@ -120,7 +120,7 @@ The app is a PWA first. See [android/README.md](android/README.md) for Trusted W
 
 - **Pseudonymous IDs** (`FM-XXXXXX`) only. Do not enter names, phone numbers or hospital numbers; keep the key that links pseudonym to patient in hospital records.
 - **Consent**: photography consent is required before a subject can be registered or photographed; research and publication consent are recorded separately.
-- **Retention**: each subject has a retention date; deletion removes photos from storage and clears free-text history while keeping the audit trail.
+- **Retention**: each subject has a retention date; admin deletion permanently removes photographs, uploaded files and related rows while keeping the audit trail. Subjects past `retain_until` appear on the Compliance page.
 - **Audit**: every capture, override, landmark correction, measurement computation, finding, export and deletion is logged in an append-only table.
 - Designed with HIPAA-style safeguards and India's Digital Personal Data Protection Act, 2023 in mind; a formal compliance review and institutional ethics approval are still required before clinical use.
 

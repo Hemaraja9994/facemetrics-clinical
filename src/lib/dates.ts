@@ -1,8 +1,17 @@
 /**
- * Readable dates in Indian Standard Time.
- * The database stores UTC either as ISO ("2026-12-16T09:42:00Z") or as SQLite text ("2026-12-16 09:42:00").
+ * Readable dates. Defaults stay Indian Standard Time so existing clinics keep the same stamps.
+ * Admins can change locale and time zone in clinic settings.
  */
-export const APP_TIME_ZONE = "Asia/Kolkata";
+import { presetFor } from "./locale";
+
+export let APP_TIME_ZONE = "Asia/Kolkata";
+export let APP_LOCALE = "en-IN";
+
+export function applyLocale(locale: string, timeZone?: string) {
+  const p = presetFor(locale);
+  APP_LOCALE = locale || p.id;
+  APP_TIME_ZONE = timeZone || p.timeZone;
+}
 
 export function parseStamp(value: string | null | undefined): Date | null {
   if (!value) return null;
@@ -14,22 +23,26 @@ export function parseStamp(value: string | null | undefined): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-const dateFmt = new Intl.DateTimeFormat("en-IN", { timeZone: APP_TIME_ZONE, day: "numeric", month: "short", year: "numeric" });
-const timeFmt = new Intl.DateTimeFormat("en-IN", { timeZone: APP_TIME_ZONE, hour: "numeric", minute: "2-digit", hour12: true });
+function dateFmt() {
+  return new Intl.DateTimeFormat(APP_LOCALE, { timeZone: APP_TIME_ZONE, day: "numeric", month: "short", year: "numeric" });
+}
+function timeFmt() {
+  return new Intl.DateTimeFormat(APP_LOCALE, { timeZone: APP_TIME_ZONE, hour: "numeric", minute: "2-digit", hour12: true });
+}
 
 /** "16 Dec 2026" */
 export function formatDate(value: string | null | undefined, empty = "—"): string {
   const d = parseStamp(value);
-  return d ? dateFmt.format(d) : empty;
+  return d ? dateFmt().format(d) : empty;
 }
 
 /** "16 Dec 2026, 3:12 pm" */
 export function formatDateTime(value: string | null | undefined, empty = "—"): string {
   const d = parseStamp(value);
-  return d ? `${dateFmt.format(d)}, ${timeFmt.format(d).toLowerCase()}` : empty;
+  return d ? `${dateFmt().format(d)}, ${timeFmt().format(d).toLowerCase()}` : empty;
 }
 
-/** Calendar day in India, as YYYY-MM-DD, for filters and grouping. */
+/** Calendar day in the clinic time zone, as YYYY-MM-DD, for filters and grouping. */
 export function dayKey(value: string | null | undefined): string | null {
   const d = parseStamp(value);
   if (!d) return null;

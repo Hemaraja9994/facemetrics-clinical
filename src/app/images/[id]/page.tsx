@@ -20,6 +20,8 @@ import { api, imageUrl } from "@/lib/client/api";
 import { isFarSide, landmarksForView, MAPPING_VERSION } from "@/lib/landmarks/catalog";
 import { customFromResults, evaluate, evaluateCustom, landmarksToPointMap, scaleCalibration } from "@/lib/measure/engine";
 import { CALIPER_PAIRS, caliperScale, describeScale, IRIS_DISAGREE_WARN_PCT, IRIS_SOURCE, irisScale, transferScale } from "@/lib/measure/scale";
+import { compareCardAndIris } from "@/lib/measure/scaleCheck";
+import { usePhotoSrc } from "@/components/PhotoImg";
 import { NumbersExplainer } from "@/components/MeasurementTable";
 import { Ruler, Trash2 } from "lucide-react";
 import { MODULE_BY_ID, VIEW_LABELS } from "@/lib/modules/registry";
@@ -69,6 +71,7 @@ export default function ImagePage() {
   const [transferSrc, setTransferSrc] = useState<{ cal: CalibrationStatus; lms: Landmark[]; label: string } | null>(null);
   const autoScan = useRef(false);
   const me = useMe();
+  const photoSrc = usePhotoSrc(id);
   useEffect(() => { api<ReferenceRow[]>("/api/references").then((r) => setRefs(r.map(rowToRange))).catch(() => {}); }, []);
 
   function apply(data: Data) {
@@ -304,7 +307,7 @@ export default function ImagePage() {
         </>}
       />
       <JourneyBar subjectId={d.image.subject_id} sessionId={d.image.session_id} current="landmarks" refreshKey={`${d.landmarkSets.length}:${d.measurementSet?.id ?? ""}`} />
-      {view3d && <FaceMesh3D src={imageUrl(id)} width={d.image.width} height={d.image.height} landmarks={view3d} onClose={() => setView3d(null)} />}
+      {view3d && photoSrc && <FaceMesh3D src={photoSrc} width={d.image.width} height={d.image.height} landmarks={view3d} onClose={() => setView3d(null)} />}
       {publishing && <PublicationExport imageId={id} subjectId={d.image.subject_id} width={d.image.width} height={d.image.height} landmarks={lms} onClose={() => setPublishing(false)} />}
       <div className="lg:hidden"><div className="chip-row">
         <a className="chip" href="#review">Review</a>
@@ -384,6 +387,7 @@ export default function ImagePage() {
             <h2 className="h2">Scale for millimetres</h2>
             <p className={`rounded-xl px-2.5 py-2 text-xs ${cal.kind === "none" ? "bg-[#f6f3fc] text-ink" : cal.estimated ? "bg-amber-50 text-amber-950" : "bg-emerald-50 text-emerald-900"}`}><b>{describeScale(cal)}</b></p>
             {cardMsg && <p className={`rounded-xl p-2.5 text-xs ${cardMsg.tone === "good" ? "bg-emerald-50 text-emerald-900" : cardMsg.tone === "warn" ? "bg-amber-50 text-amber-900" : "bg-[#f6f3fc] text-ink"}`} role="status">{cardMsg.text}</p>}
+            {(() => { const chk = iris ? compareCardAndIris(cal, iris.cal.kind === "scale_reference" ? iris.cal.mmPerPx : null) : null; return chk?.mismatch ? <p className="rounded-xl bg-amber-50 p-2.5 text-xs text-amber-950" role="status">Scale mismatch: the card or ruler differs from the iris estimate by {chk.divergePct.toFixed(0)}%. Check the card is in the facial plane, or use one caliper reading. Millimetre values show a ± margin.</p> : null; })()}
             {!calibrating && scaleTool === "" && (
               <div className="grid gap-2 sm:grid-cols-2">
                 <button className="btn-secondary justify-start" onClick={() => { setPlacing(null); setMeasuring(false); setCardMsg(null); setScaleTool("caliper"); setCaliperPair(caliperChoices[0]?.id ?? "en"); }} disabled={!caliperChoices.length}>Enter a caliper reading <span className="ml-auto text-[10px] font-semibold text-emerald-700">exact</span></button>
@@ -443,7 +447,10 @@ export default function ImagePage() {
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 className="h2">Measurements {dirty && <span className="text-xs font-normal text-amber-700">(live preview – not yet saved)</span>}</h2>
           <label className="text-xs text-muted">Reference population{" "}
             <select className="input inline-block w-auto max-w-full" value={population} onChange={(e) => setPopulation(e.target.value)}>
-              <option value="">All references</option>{populations(refs).map((p) => <option key={p}>{p}</option>)}
+              <option value="">All references</option>
+              <option value="__south_india">South Indian / Indian</option>
+              <option value="__global">Global / Aesthetic ideals</option>
+              {populations(refs).map((p) => <option key={p}>{p}</option>)}
             </select></label></div>
         {preview.length > 0 && <NumbersExplainer />}
         <MeasurementTable results={preview} sex={sex} extraRefs={refs} population={population || undefined} activeId={activeM} onActivate={setActiveM}

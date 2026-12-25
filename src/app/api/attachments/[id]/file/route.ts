@@ -1,6 +1,7 @@
 import { audit, env, handle, HttpError, requireUser } from "@/lib/server/context";
 import { getPhoto } from "@/lib/server/photos";
 import { ensureClinicalSchema } from "@/lib/server/schema";
+import { eraseAttachmentFile } from "@/lib/server/erasure";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -32,10 +33,11 @@ export const DELETE = handle(async (req: Request, { params }: Ctx) => {
   await ensureClinicalSchema();
   const { id } = await params;
   const db = env().DB;
-  const a = await db.prepare("SELECT created_by, session_id, subject_id FROM attachments WHERE id = ? AND deleted_at IS NULL").bind(id).first<{ created_by: string; session_id: string | null; subject_id: string }>();
+  const a = await db.prepare("SELECT created_by, session_id, subject_id, storage_key FROM attachments WHERE id = ? AND deleted_at IS NULL").bind(id).first<{ created_by: string; session_id: string | null; subject_id: string; storage_key: string }>();
   if (!a) throw new HttpError(404, "Record not found");
   if (a.created_by !== user.email && user.role !== "admin") throw new HttpError(403, "Only the uploader or an admin can withdraw this");
-  await db.prepare("UPDATE attachments SET deleted_at = datetime('now') WHERE id = ?").bind(id).run();
-  await audit(user.email, "withdraw_record", a.session_id ? "session" : "subject", a.session_id ?? a.subject_id, { attachment: id });
+  await eraseAttachmentFile(a.storage_key);
+  await db.prepare("UPDATE attachments SET deleted_at = datetime('now'), extracted_text = NULL WHERE id = ?").bind(id).run();
+  await audit(user.email, "withdraw_record", a.session_id ? "session" : "subject", a.session_id ?? a.subject_id, { attachment: id, file_removed: true });
   return Response.json({ ok: true });
 });

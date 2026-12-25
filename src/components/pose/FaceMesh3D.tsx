@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Info, RotateCcw, X } from "lucide-react";
 import type { Landmark } from "@/lib/types";
 import { getImageLandmarker } from "@/lib/client/mediapipe";
+import { skullParts } from "@/lib/skull";
 
 interface Props {
   /** Address of the stored photo. */
@@ -29,10 +30,21 @@ export default function FaceMesh3D({ src, width, height, landmarks, onClose }: P
   const [placed, setPlaced] = useState({ shown: 0, skipped: 0 });
   const [showPoints, setShowPoints] = useState(true);
   const [wire, setWire] = useState(false);
-  const api = useRef<{ setPoints(v: boolean): void; setWire(v: boolean): void; reset(): void } | null>(null);
+  const [textured, setTextured] = useState(true);
+  const [lighting, setLighting] = useState(1.2);
+  const [skull, setSkull] = useState(false);
+  const [softOpacity, setSoftOpacity] = useState(0.85);
+  const api = useRef<{
+    setPoints(v: boolean): void; setWire(v: boolean): void; reset(): void;
+    setTextured(v: boolean): void; setLighting(v: number): void; setSkull(v: boolean): void; setSoft(v: number): void;
+  } | null>(null);
 
   useEffect(() => { api.current?.setPoints(showPoints); }, [showPoints]);
   useEffect(() => { api.current?.setWire(wire); }, [wire]);
+  useEffect(() => { api.current?.setTextured(textured); }, [textured]);
+  useEffect(() => { api.current?.setLighting(lighting); }, [lighting]);
+  useEffect(() => { api.current?.setSkull(skull); }, [skull]);
+  useEffect(() => { api.current?.setSoft(softOpacity); }, [softOpacity]);
 
   useEffect(() => {
     let stop = false;
@@ -87,8 +99,18 @@ export default function FaceMesh3D({ src, width, height, landmarks, onClose }: P
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.anisotropy = 4;
         tex.needsUpdate = true;
-        const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, side: THREE.DoubleSide });
+        const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, side: THREE.DoubleSide, transparent: true, opacity: 0.95 });
         const mesh = new THREE.Mesh(geo, mat);
+        const skullGroup = new THREE.Group();
+        const posed = face.map((p, i) => ({ x: pos[i * 3], y: pos[i * 3 + 1], z: pos[i * 3 + 2] }));
+        const boneMat = new THREE.MeshStandardMaterial({ color: 0xe8dcc8, roughness: 0.7, transparent: true, opacity: 0.92 });
+        for (const part of skullParts(posed)) {
+          const bone = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), boneMat);
+          bone.position.set(part.cx, part.cy, part.cz - 0.04);
+          bone.scale.set(part.sx, part.sy, part.sz);
+          skullGroup.add(bone);
+        }
+        skullGroup.visible = false;
         const wireMat = new THREE.MeshBasicMaterial({ color: 0x5b30d9, wireframe: true, transparent: true, opacity: 0.35 });
         const wireMesh = new THREE.Mesh(geo, wireMat);
         wireMesh.visible = false;
@@ -118,7 +140,7 @@ export default function FaceMesh3D({ src, width, height, landmarks, onClose }: P
         const scene = new THREE.Scene();
         scene.add(new THREE.HemisphereLight(0xffffff, 0x9a90b0, 1.6));
         const key = new THREE.DirectionalLight(0xffffff, 1.2); key.position.set(-1.5, 1.5, 3); scene.add(key);
-        scene.add(mesh, wireMesh, points);
+        scene.add(mesh, wireMesh, points, skullGroup);
 
         const c = canvas.current!;
         const renderer = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true });
@@ -150,8 +172,13 @@ export default function FaceMesh3D({ src, width, height, landmarks, onClose }: P
           setPoints(v) { points.visible = v; render(); },
           setWire(v) { wireMesh.visible = v; render(); },
           reset() { controls.reset(); home(); controls.update(); render(); },
+          setTextured(v) { mat.map = v ? tex : null; mat.color.set(v ? 0xffffff : 0xd4c4b0); mat.needsUpdate = true; render(); },
+          setLighting(v) { key.intensity = v; render(); },
+          setSkull(v) { skullGroup.visible = v; render(); },
+          setSoft(v) { mat.opacity = v; render(); },
         };
         points.visible = showPoints; wireMesh.visible = wire;
+        skullGroup.visible = skull; mat.opacity = softOpacity; key.intensity = lighting;
         controls.saveState();
         setStatus("ready");
         render();
@@ -159,7 +186,8 @@ export default function FaceMesh3D({ src, width, height, landmarks, onClose }: P
         cleanup = () => {
           api.current = null;
           ro.disconnect(); controls.dispose();
-          geo.dispose(); mat.dispose(); wireMat.dispose(); tex.dispose(); dot.dispose(); dotMat.dispose();
+          geo.dispose(); mat.dispose(); wireMat.dispose(); tex.dispose(); dot.dispose(); dotMat.dispose(); boneMat.dispose();
+          skullGroup.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
           renderer.dispose();
         };
       } catch {
@@ -174,15 +202,15 @@ export default function FaceMesh3D({ src, width, height, landmarks, onClose }: P
     <section id="view3d" className="card space-y-3" aria-labelledby="v3d-title">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h2 id="v3d-title" className="h2">3D view</h2>
-          <p className="text-xs text-muted">Drag to turn the face, and pinch or scroll to zoom. Orange dots are the saved landmarks.</p>
+          <h2 id="v3d-title" className="h2">3D facial reconstruction</h2>
+          <p className="text-xs text-muted">Drag to orbit, and pinch or scroll to zoom. Orange dots are the saved landmarks.</p>
         </div>
         <button type="button" className="btn-secondary !p-2" onClick={onClose} aria-label="Close the 3D view"><X className="size-4" aria-hidden /></button>
       </div>
 
       <div className="flex gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-        <p><span className="font-semibold">Visual aid only.</span> Depth is the face model&apos;s estimate from this one photo. It is not measured, and no measurement in the app uses it.</p>
+        <p><span className="font-semibold">Visual counselling aid — relative 3D surface from 2D photo.</span> Depth is the face model&apos;s estimate from this one photo. It is not measured, and no measurement in the app uses it. The skeletal overlay is an anatomical reference drawing, not patient-specific CT or CBCT bone geometry.</p>
       </div>
 
       <div ref={wrap} className="relative overflow-hidden rounded-2xl border border-line" hidden={status === "noface" || status === "failed"}>
@@ -197,6 +225,16 @@ export default function FaceMesh3D({ src, width, height, landmarks, onClose }: P
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <label className="inline-flex items-center gap-1.5"><input type="checkbox" checked={showPoints} onChange={(e) => setShowPoints(e.target.checked)} /> Landmarks</label>
           <label className="inline-flex items-center gap-1.5"><input type="checkbox" checked={wire} onChange={(e) => setWire(e.target.checked)} /> Mesh lines</label>
+          <label className="inline-flex items-center gap-1.5"><input type="checkbox" checked={textured} onChange={(e) => setTextured(e.target.checked)} /> Textured</label>
+          <label className="inline-flex items-center gap-1.5"><input type="checkbox" checked={skull} onChange={(e) => setSkull(e.target.checked)} /> Skeletal overlay</label>
+          <label className="inline-flex items-center gap-1.5 text-xs">Lighting
+            <input type="range" min={0.3} max={2.2} step={0.1} value={lighting} onChange={(e) => setLighting(Number(e.target.value))} />
+          </label>
+          {skull && (
+            <label className="inline-flex items-center gap-1.5 text-xs">Soft-tissue opacity
+              <input type="range" min={0.15} max={1} step={0.05} value={softOpacity} onChange={(e) => setSoftOpacity(Number(e.target.value))} />
+            </label>
+          )}
           <button type="button" className="btn-secondary !px-3 !py-1.5" onClick={() => api.current?.reset()}><RotateCcw className="size-3.5" aria-hidden /> Face front</button>
           <span className="text-xs text-muted">
             {placed.shown} landmark{placed.shown === 1 ? "" : "s"} shown{placed.skipped ? `, ${placed.skipped} off the face mesh not shown` : ""}.

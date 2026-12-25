@@ -81,6 +81,23 @@ export default function TrackingPage() {
             </section>
           )}
 
+          {PROM_LIST.some((p) => d.proms?.[p.id]?.length) && trended.length > 0 && (
+            <section className="card space-y-3">
+              <h2 className="h2">Questionnaire scores beside measurements</h2>
+              <p className="text-xs text-muted">Each chart uses the same session order so a score change can be read next to a measurement change. This is descriptive, not a prediction.</p>
+              <div className="grid gap-5 md:grid-cols-2">
+                {PROM_LIST.filter((p) => d.proms?.[p.id]?.length).map((p) => (
+                  <TrendChart key={`combo-${p.id}`} title={`${p.short} score`} min={0} max={100}
+                    points={d.proms![p.id].map((x) => ({ label: x.timepoint, detail: formatDate(x.date), value: x.score }))} format={(v) => String(Math.round(v))} />
+                ))}
+                {trended.slice(0, 2).map((s) => (
+                  <TrendChart key={`m-${s.id}`} title={s.name} unit={UNIT[s.unit] ?? s.unit}
+                    points={s.points.map((p) => ({ label: p.timepoint, detail: formatDate(p.date), value: p.value }))} />
+                ))}
+              </div>
+            </section>
+          )}
+
           <section className="card space-y-3" aria-labelledby="meas-title">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <h2 id="meas-title" className="h2">Measurements across sessions</h2>

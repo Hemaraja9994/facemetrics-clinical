@@ -12,7 +12,12 @@ export function ReportHeader({ title, subtitle, settings, right }: { title: stri
       <div className="flex items-start gap-3">
         <FaceMetricsMark size={40} />
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-brand">{settings.institution || "FaceMetrics Clinical"}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-brand">{settings.clinic_name || settings.institution || "FaceMetrics Clinical"}</p>
+          {settings.clinic_logo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={settings.clinic_logo} alt="" className="mt-1 h-10 object-contain" />
+          ) : null}
+          {settings.lead_clinician ? <p className="text-xs text-muted">{settings.lead_clinician}</p> : null}
           <h1 className="text-xl font-bold leading-tight text-ink">{title}</h1>
           {subtitle && <p className="mt-0.5 text-sm text-muted">{subtitle}</p>}
         </div>
@@ -58,10 +63,10 @@ export function FactList({ items, empty = "Not recorded." }: { items: { label: s
   );
 }
 
-export function ReportFooter({ generated }: { generated: string }) {
+export function ReportFooter({ generated, footer }: { generated: string; footer?: string }) {
   return (
     <footer className="report-foot">
-      <p>Quantitative documentation for clinician interpretation. Not a diagnostic device. Millimetre values are shown only for calibrated images. Subjects are identified by pseudonym only.</p>
+      <p>{footer || "Quantitative documentation for clinician interpretation. Not a diagnostic device. Millimetre values are shown only for calibrated images. Subjects are identified by pseudonym only."}</p>
       <p className="mt-1">{generated}</p>
       <p className="mt-1 font-semibold text-brand-deep">{TEAM_LINE}</p>
     </footer>
