@@ -24,6 +24,11 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Keep isolate memory down on the Workers Free Plan (128 MiB). OpenNext already
+  // skips constructor preloading, but this stops Next from opting back in.
+  experimental: {
+    preloadEntriesOnStart: false,
+  },
   turbopack: {
     rules: {
       "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" },
