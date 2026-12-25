@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore } from "react";
-import { BookOpen, ChevronRight, Crosshair, CircleUser, ClipboardCheck, FlaskConical, House, IdCard, Info, PanelLeftClose, PanelLeftOpen, Plus, Scale, Shield, Sparkles, UserPlus, Users, Activity } from "lucide-react";
+import { BookOpen, ChevronRight, Crosshair, CircleUser, ClipboardCheck, FlaskConical, House, IdCard, Info, Menu, PanelLeftClose, PanelLeftOpen, Plus, Scale, Shield, Sparkles, UserPlus, Users, Activity, X } from "lucide-react";
 import { api } from "@/lib/client/api";
 import { initials } from "@/components/ui";
 import { FaceMetricsMark } from "@/components/graphics";
@@ -114,6 +114,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [me, setMe] = useState<Me | null>(null);
   const [custom, setCustom] = useState<{ path: string; crumbs: Crumb[] } | null>(null);
+  const [menuPath, setMenuPath] = useState<string | null>(null);
+  const menuOpen = menuPath === pathname;
   const collapsed = useSyncExternalStore(subscribeSidebar, readSidebar, () => false);
   const settings = useAppSettings();
   useEffect(() => { if (settings) applyLocale(settings.locale, settings.time_zone); }, [settings]);
@@ -128,6 +130,18 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const toggleSidebar = () => writeSidebar(!collapsed);
 
   const setCrumbs = useCallback((c: Crumb[] | null) => setCustom(c ? { path: window.location.pathname, crumbs: c } : null), []);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenuPath(null); };
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
 
   if (pathname.startsWith("/login")) return <>{children}</>;
 
@@ -181,6 +195,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         <div className="main-col">
           <header className="title-bar">
             <div className="title-bar-inner">
+              <button type="button" className="menu-toggle" aria-label="Open menu" aria-expanded={menuOpen} aria-controls="mobile-menu" onClick={() => setMenuPath(pathname)}>
+                <Menu className="size-5" aria-hidden />
+              </button>
               <Link href="/" className="title-brand" aria-label="FaceMetrics Clinical, dashboard">
                 <FaceMetricsMark size={34} />
               </Link>
@@ -239,6 +256,43 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           );
         })}
       </nav>
+      <div className={`mobile-drawer-root ${menuOpen ? "is-open" : ""}`} aria-hidden={!menuOpen}>
+        <button type="button" className="mobile-drawer-backdrop" aria-label="Close menu" onClick={() => setMenuPath(null)} />
+        <aside id="mobile-menu" className="mobile-drawer" aria-label="Main menu">
+          <div className="mobile-drawer-head">
+            <FaceMetricsMark size={36} />
+            <span className="min-w-0">
+              <span className="block truncate text-[15px] font-bold leading-tight text-ink">{brand}</span>
+              <span className="block truncate text-[11px] font-medium text-muted">Facial surgical measurement</span>
+            </span>
+            <button type="button" className="mobile-drawer-close" aria-label="Close menu" onClick={() => setMenuPath(null)}>
+              <X className="size-5" aria-hidden />
+            </button>
+          </div>
+          <nav className="side-groups">
+            {GROUPS.map((group) => (
+              <div key={group.title} className="side-group">
+                <p className="side-group-title">{group.title}</p>
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <Link key={item.href} href={item.href} className="side-link" aria-current={item.match(pathname) ? "page" : undefined} onClick={() => setMenuPath(null)}>
+                      <Icon className="size-[19px] shrink-0" aria-hidden />
+                      <span className="side-text truncate">{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            ))}
+          </nav>
+          <div className="mobile-drawer-actions">
+            <Link href="/subjects/new" className="btn-primary w-full" onClick={() => setMenuPath(null)}>
+              <Plus className="size-4" aria-hidden /> Register subject
+            </Link>
+            <InstallButton variant="link" />
+          </div>
+        </aside>
+      </div>
       <IdleGuard />
     </CrumbContext.Provider>
   );

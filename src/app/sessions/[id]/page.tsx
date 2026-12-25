@@ -108,11 +108,11 @@ function FindingField({ def, current, onSave }: { def: { key: string; label: str
   return (
     <div>
       <label className="label" htmlFor={fid}>{def.label}</label>
-      <div className="flex gap-2">
-        {def.type === "select" ? <select id={fid} className="input" value={v} onChange={(e) => setV(e.target.value)}><option value="">—</option>{def.options!.map((o) => <option key={o}>{o}</option>)}</select>
-          : def.type === "boolean" ? <select id={fid} className="input" value={v} onChange={(e) => setV(e.target.value)}><option value="">—</option><option>yes</option><option>no</option></select>
-          : <input id={fid} className="input" value={v} onChange={(e) => setV(e.target.value)} />}
-        <button type="button" className="btn-secondary" disabled={v === (current?.value ?? "")} onClick={() => onSave(v)}>Save</button>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        {def.type === "select" ? <select id={fid} className="input min-w-0 flex-1" value={v} onChange={(e) => setV(e.target.value)}><option value="">—</option>{def.options!.map((o) => <option key={o}>{o}</option>)}</select>
+          : def.type === "boolean" ? <select id={fid} className="input min-w-0 flex-1" value={v} onChange={(e) => setV(e.target.value)}><option value="">—</option><option>yes</option><option>no</option></select>
+          : <input id={fid} className="input min-w-0 flex-1" value={v} onChange={(e) => setV(e.target.value)} />}
+        <button type="button" className="btn-secondary shrink-0" disabled={v === (current?.value ?? "")} onClick={() => onSave(v)}>Save</button>
       </div>
       {current && <p className="mt-1 text-xs text-muted">by {current.entered_by}, {formatDateTime(current.created_at)}</p>}
     </div>

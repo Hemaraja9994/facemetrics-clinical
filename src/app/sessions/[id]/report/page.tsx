@@ -219,7 +219,7 @@ function SignCard({ s, sessionId, canWithdraw, onDone }: { s: Signoff; sessionId
           <div className="no-print mt-2">
             {!open ? <button type="button" className="text-xs font-semibold text-brand underline" onClick={() => setOpen(true)}>Withdraw signature</button> : (
               <div className="flex flex-wrap items-end gap-2">
-                <div className="min-w-[200px] flex-1"><label className="label" htmlFor={`why-${s.id}`}>Reason</label><input id={`why-${s.id}`} className="input" value={reason} onChange={(e) => setReason(e.target.value)} /></div>
+                <div className="min-w-0 flex-1"><label className="label" htmlFor={`why-${s.id}`}>Reason</label><input id={`why-${s.id}`} className="input" value={reason} onChange={(e) => setReason(e.target.value)} /></div>
                 <button type="button" className="btn-secondary" disabled={!reason.trim()} onClick={withdraw}>Withdraw</button>
                 <button type="button" className="btn-secondary" onClick={() => setOpen(false)}>Cancel</button>
               </div>

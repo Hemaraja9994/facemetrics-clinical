@@ -93,8 +93,8 @@ function Investigations({ sessionId, module, rec, onSaved }: { sessionId: string
           );
         })}
       </ul>
-      <div className="flex gap-2">
-        <input className="input" aria-label="Add another investigation" placeholder="Add another investigation" value={custom} onChange={(e) => setCustom(e.target.value)} maxLength={100} />
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <input className="input min-w-0 flex-1" aria-label="Add another investigation" placeholder="Add another investigation" value={custom} onChange={(e) => setCustom(e.target.value)} maxLength={100} />
         <button type="button" className="btn-secondary shrink-0" disabled={!custom.trim()} onClick={() => { set(`Other: ${custom.trim()}`, {}); setCustom(""); }}><Plus className="size-4" aria-hidden />Add</button>
       </div>
     </RecordCard>

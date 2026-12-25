@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "facemetrics",
+  "name": "facemetrics-app",
   "main": "worker.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
@@ -14,7 +14,7 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "facemetrics", "database_id": "111efacb-0635-4ebf-a17f-31105480699a", "migrations_dir": "migrations" }
   ],
-  "kv_namespaces": [{ "binding": "PHOTOS_KV" }],
+  "kv_namespaces": [{ "binding": "PHOTOS_KV", "id": "15badbab59ea4c4693d0778cb7dd59b5" }],
   // Workers AI in this same Cloudflare account: dictation (Whisper) and AI drafts for clinician review.
   // Free daily allowance; on the Workers Free plan requests simply pause when it is used up.
   "ai": { "binding": "AI" },

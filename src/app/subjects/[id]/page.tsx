@@ -66,7 +66,7 @@ export default function SubjectPage() {
       />
       <JourneyBar subjectId={id} refreshKey={clinical.data ? 1 : 0} />
       {progress && progress.sessions.length > 0 && <RecoveryTimeline data={progress} />}
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+      <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-3 sm:gap-3">
         <StatTile tone="blue" label="Age" value={s.age_years === null ? "—" : String(s.age_years)} />
         <StatTile tone="pink" label="Sessions" value={String(data.sessions.length)} />
         <StatTile tone="orange" label="Skin tone" value={s.skin_tone ?? "—"} />

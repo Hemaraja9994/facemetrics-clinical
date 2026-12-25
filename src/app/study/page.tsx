@@ -75,7 +75,7 @@ export default function StudyPage() {
           {ret[0]?.of ? (
             <ul className="space-y-2.5">
               {ret.map((r) => (
-                <li key={r.tp} className="grid grid-cols-[84px_minmax(0,1fr)_74px] items-center gap-3 text-sm">
+                <li key={r.tp} className="grid grid-cols-[minmax(0,72px)_minmax(0,1fr)_auto] items-center gap-2 text-sm sm:grid-cols-[84px_minmax(0,1fr)_74px] sm:gap-3">
                   <span className="font-semibold text-ink">{timepointLabel(r.tp)}</span>
                   <span className="bar-track" role="img" aria-label={`${r.n} of ${r.of}`}><span className="bar-fill" style={{ width: `${(r.n / r.of) * 100}%` }} /></span>
                   <span className="text-right text-xs text-muted"><b className="text-ink">{Math.round((r.n / r.of) * 100)}%</b> · {r.n}/{r.of}</span>
@@ -146,10 +146,13 @@ export default function StudyPage() {
               {d.modules.map((m) => {
                 const max = Math.max(1, ...d.modules.map((x) => x.subjects));
                 return (
-                  <li key={m.module} className="grid grid-cols-[minmax(0,140px)_minmax(0,1fr)_88px] items-center gap-3 text-sm">
-                    <span className="truncate font-semibold text-ink">{MODULE_BY_ID[m.module as ModuleId]?.name ?? m.module}</span>
-                    <span className="bar-track"><span className="bar-fill" style={{ width: `${(m.subjects / max) * 100}%` }} /></span>
-                    <span className="text-right text-xs text-muted"><b className="text-ink">{m.subjects}</b> · {m.sessions} sess.</span>
+                  <li key={m.module} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-sm sm:grid-cols-[minmax(0,140px)_minmax(0,1fr)_88px] sm:gap-3">
+                    <span className="truncate font-semibold text-ink sm:hidden">{MODULE_BY_ID[m.module as ModuleId]?.name ?? m.module}</span>
+                    <span className="text-right text-xs text-muted sm:hidden"><b className="text-ink">{m.subjects}</b> · {m.sessions} sess.</span>
+                    <span className="bar-track col-span-2 sm:hidden"><span className="bar-fill" style={{ width: `${(m.subjects / max) * 100}%` }} /></span>
+                    <span className="hidden truncate font-semibold text-ink sm:block">{MODULE_BY_ID[m.module as ModuleId]?.name ?? m.module}</span>
+                    <span className="bar-track hidden sm:block"><span className="bar-fill" style={{ width: `${(m.subjects / max) * 100}%` }} /></span>
+                    <span className="hidden text-right text-xs text-muted sm:block"><b className="text-ink">{m.subjects}</b> · {m.sessions} sess.</span>
                   </li>
                 );
               })}
