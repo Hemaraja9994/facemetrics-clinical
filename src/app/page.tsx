@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { BookOpen, CalendarDays, ClipboardCheck, Image as ImageIcon, Layers, UserPlus, Users } from "lucide-react";
+import { BookOpen, Box, CalendarDays, ClipboardCheck, Image as ImageIcon, Layers, ScanSearch, Sparkles, UserPlus, Users } from "lucide-react";
 import { api } from "@/lib/client/api";
 import { MODULES, MODULE_BY_ID } from "@/lib/modules/registry";
 import { ModuleIcon } from "@/components/graphics";
@@ -57,6 +57,9 @@ export default function Dashboard() {
         <ActionLink href="/subjects" title="All subjects" tone="blue" icon={Users} />
         <ActionLink href="/reliability" title="Reliability studies" tone="indigo" icon={ClipboardCheck} />
         <ActionLink href="/reference" title="Reference & protocol" tone="coral" icon={BookOpen} />
+        <ActionLink href="/studio-3d" title="3D relighting studio" tone="indigo" icon={Box} />
+        <ActionLink href="/scanner" title="Surgical scanner" tone="blue" icon={ScanSearch} />
+        <ActionLink href="/simulator" title="Surgery simulator" tone="coral" icon={Sparkles} />
       </div>
 
       <DashboardPanels />

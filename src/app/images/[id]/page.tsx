@@ -9,10 +9,11 @@ import { PageHero } from "@/components/ui";
 import JourneyBar from "@/components/progress/JourneyBar";
 import { useBreadcrumb } from "@/components/AppShell";
 import { ViewGlyph } from "@/components/graphics";
-import { Download, FileSpreadsheet, History, Newspaper, Rotate3d } from "lucide-react";
+import { Download, FileSpreadsheet, History, Newspaper, Rotate3d, ScanSearch } from "lucide-react";
 import dynamic from "next/dynamic";
-
-const FaceMesh3D = dynamic(() => import("@/components/pose/FaceMesh3D"), { ssr: false });
+import SurgicalOverlay, { DEFAULT_OVERLAY } from "@/components/scanner/SurgicalOverlay";
+import { detectMeshFromSrc } from "@/lib/client/detectMesh";
+import type { MeshXY } from "@/lib/scanner/mesh";
 import PublicationExport from "@/components/clinical/PublicationExport";
 import { canDecide, useMe } from "@/lib/client/me";
 import { CARD, detectCard } from "@/lib/calibration/card";
@@ -29,6 +30,8 @@ import type { CalibrationStatus, CustomDistance, Landmark, MeasurementResult, Mo
 import { populations, rowToRange, type ReferenceRow } from "@/lib/reference/india";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { describeCamera, type CameraExif } from "@/lib/exif";
+
+const FaceMesh3D = dynamic(() => import("@/components/pose/FaceMesh3D"), { ssr: false });
 
 interface LS { id: string; parent_id: string | null; source: string; model_version: string | null; landmarks_json: string; mesh_json?: string | null; reason: string | null; created_by: string; created_at: string }
 interface Data {
@@ -60,6 +63,8 @@ export default function ImagePage() {
   const [population, setPopulation] = useState("");
   const [publishing, setPublishing] = useState(false);
   const [view3d, setView3d] = useState<Landmark[] | null>(null); // landmarks as they stood when the 3D view was opened
+  const [surgical, setSurgical] = useState(false);
+  const [scanMesh, setScanMesh] = useState<MeshXY[] | null>(null);
   const [cardMsg, setCardMsg] = useState<{ tone: "good" | "warn" | "info"; text: string } | null>(null);
   const [scanning, setScanning] = useState(false);
   const [custom, setCustom] = useState<CustomDistance[]>([]);
@@ -73,6 +78,12 @@ export default function ImagePage() {
   const me = useMe();
   const photoSrc = usePhotoSrc(id);
   useEffect(() => { api<ReferenceRow[]>("/api/references").then((r) => setRefs(r.map(rowToRange))).catch(() => {}); }, []);
+  useEffect(() => {
+    if (!surgical || !photoSrc) return;
+    let alive = true;
+    detectMeshFromSrc(photoSrc).then((found) => { if (alive) setScanMesh(found?.mesh ?? null); }).catch(() => { if (alive) setScanMesh(null); });
+    return () => { alive = false; };
+  }, [surgical, photoSrc]);
 
   function apply(data: Data) {
     setD(data);
@@ -303,6 +314,8 @@ export default function ImagePage() {
           <button className="btn-on-dark" onClick={exportAnnotated}><Download className="size-4" aria-hidden /> Annotated image</button>
           {canDecide(me) && <button className="btn-on-dark" onClick={() => { setPublishing(true); setTimeout(() => document.getElementById("publication")?.scrollIntoView({ behavior: "smooth" }), 50); }}><Newspaper className="size-4" aria-hidden /> For publication</button>}
           <button className="btn-on-dark" onClick={() => { setView3d(lms); setTimeout(() => document.getElementById("view3d")?.scrollIntoView({ behavior: "smooth" }), 50); }}><Rotate3d className="size-4" aria-hidden /> 3D view</button>
+          <Link className="btn-ghost-dark" href={`/studio-3d?image=${id}`}><Rotate3d className="size-4" aria-hidden /> 3D studio</Link>
+          <Link className="btn-ghost-dark" href={`/scanner?image=${id}`}><ScanSearch className="size-4" aria-hidden /> Surgical scanner</Link>
           <button className="btn-ghost-dark" onClick={showAudit}><History className="size-4" aria-hidden /> Audit</button>
         </>}
       />
@@ -321,6 +334,7 @@ export default function ImagePage() {
         <div className="space-y-2.5 lg:sticky lg:top-[84px]">
           <LandmarkCanvas src={imageUrl(id)} width={d.image.width} height={d.image.height} landmarks={shownLms} editable placing={placing || (calibrating ? "cal" : measuring ? "measure" : null)}
             onPlace={place} onMove={move} selected={selected} onSelect={setSelected} extra={calExtra} showLabels={labels} showPoints={points}
+            overlay={surgical && scanMesh ? <SurgicalOverlay mesh={scanMesh} width={d.image.width} height={d.image.height} flags={DEFAULT_OVERLAY} /> : null}
             measurements={preview} showLines={lines} activeMeasurement={activeM} className="lg:mx-auto lg:max-h-[calc(100dvh-190px)]" />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
@@ -333,6 +347,7 @@ export default function ImagePage() {
               <button type="button" aria-pressed={points} onClick={() => setPoints(!points)}>Points</button>
               <button type="button" aria-pressed={lines} onClick={() => setLines(!lines)}>Lines</button>
               <button type="button" aria-pressed={labels} onClick={() => setLabels(!labels)}>Labels</button>
+              <button type="button" aria-pressed={surgical} onClick={() => setSurgical(!surgical)}>Surgical overlay</button>
             </div>
           </div>
           <p className="hidden text-[11px] text-muted md:block">Fine correction: click a point, then use the arrow keys (Shift for 10 px). Press ] or [ to step between landmarks.</p>

@@ -80,7 +80,7 @@ export default function ComparePage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 id="ba-title" className="h2">Before and after</h2>
               <div className="flex rounded-full border border-line p-1" role="tablist" aria-label="Comparison view">
-                {([["side", "Side by side"], ["slider", "Slider"], ["blend", "Blend"]] as const).map(([k, l]) => (
+                {([["side", "Side by side"], ["slider", "Slider"], ["blend", "Blend"], ["scan", "Scanner sweep"]] as const).map(([k, l]) => (
                   <button key={k} type="button" role="tab" aria-selected={mode === k} onClick={() => setMode(k)}
                     className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${mode === k ? "bg-brand text-white" : "text-ink hover:bg-[#f2edfd]"}`}>{l}</button>
                 ))}

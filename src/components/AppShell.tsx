@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore } from "react";
-import { BookOpen, ChevronRight, Crosshair, CircleUser, ClipboardCheck, FlaskConical, House, IdCard, Info, Menu, PanelLeftClose, PanelLeftOpen, Plus, Scale, Shield, Sparkles, UserPlus, Users, Activity, X } from "lucide-react";
+import { BookOpen, ChevronRight, Crosshair, CircleUser, ClipboardCheck, FlaskConical, House, IdCard, Info, Menu, PanelLeftClose, PanelLeftOpen, Plus, Scale, ScanSearch, Shield, Sparkles, UserPlus, Users, Activity, Box, X } from "lucide-react";
 import { api } from "@/lib/client/api";
 import { initials } from "@/components/ui";
 import { FaceMetricsMark } from "@/components/graphics";
@@ -33,13 +33,15 @@ const ABOUT: NavItem = { href: "/about", label: "About", short: "About", icon: I
 const TEAM: NavItem = { href: "/users", label: "Team", short: "Team", icon: Users, match: (p) => p.startsWith("/users") };
 const ACCOUNT: NavItem = { href: "/account", label: "Account", short: "Account", icon: CircleUser, match: (p) => p.startsWith("/account") };
 const SIM: NavItem = { href: "/simulator", label: "Surgery simulator", short: "Sim", icon: Sparkles, match: (p) => p.startsWith("/simulator") };
+const STUDIO: NavItem = { href: "/studio-3d", label: "3D relighting studio", short: "3D", icon: Box, match: (p) => p.startsWith("/studio-3d") };
+const SCANNER: NavItem = { href: "/scanner", label: "Surgical scanner", short: "Scan", icon: ScanSearch, match: (p) => p.startsWith("/scanner") };
 const DYNAMIC: NavItem = { href: "/dynamic", label: "Dynamic actions", short: "Dynamic", icon: Activity, match: (p) => p.startsWith("/dynamic") };
 const COMPLY: NavItem = { href: "/compliance", label: "Compliance", short: "Comply", icon: Shield, match: (p) => p.startsWith("/compliance") };
 const LEGAL: NavItem = { href: "/privacy", label: "Privacy & terms", short: "Legal", icon: Scale, match: (p) => p.startsWith("/privacy") || p.startsWith("/terms") || p.startsWith("/disclaimer") };
 
 /** Side menu groups (tablet rail and desktop sidebar). */
 const GROUPS: { title: string; items: NavItem[] }[] = [
-  { title: "Workspace", items: [DASHBOARD, SUBJECTS, REGISTER, SIM, DYNAMIC] },
+  { title: "Workspace", items: [DASHBOARD, SUBJECTS, REGISTER, SIM, STUDIO, SCANNER, DYNAMIC] },
   { title: "Research", items: [STUDY, RELIABILITY] },
   { title: "Knowledge", items: [REFERENCE, CALCARD, ABOUT, LEGAL] },
   { title: "Admin", items: [TEAM, COMPLY, ACCOUNT] },
@@ -73,6 +75,8 @@ function crumbsFor(path: string): Crumb[] {
     case "users": return [{ label: "Team" }];
     case "account": return [{ label: "Account" }];
     case "simulator": return [{ label: "Surgery simulator" }];
+    case "studio-3d": return [{ label: "3D relighting studio" }];
+    case "scanner": return [{ label: "Surgical scanner" }];
     case "dynamic": return [{ label: "Dynamic actions" }];
     case "compliance": return [{ label: "Compliance" }];
     case "privacy": return [{ label: "Privacy notice" }];

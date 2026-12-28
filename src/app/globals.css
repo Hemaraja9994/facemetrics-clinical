@@ -1598,3 +1598,6 @@ a.matrix-cell:hover { outline: 2px solid #f97316; outline-offset: 1px; }
 @media (min-width: 768px) {
   .mobile-drawer-root { display: none !important; }
 }
+
+/* 3D studio and surgical scanner */
+.surgical-overlay text { font-family: inherit; }

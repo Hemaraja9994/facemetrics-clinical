@@ -28,6 +28,8 @@ Standardized facial photodocumentation, quantitative anthropometric analysis, pr
 | Subjects (pseudonymous), sessions, timepoints, consent, retention, surgeon-entered findings | Done |
 | Append-only audit trail, JSON / CSV / annotated-image export | Done |
 | PWA (manifest, service worker, installable) + Android packaging notes | Done |
+| 3D Surface & Relighting Studio: orbit/pan/pinch, clinical camera snaps, photorealistic / clay / topography modes, X/Y spotlight, PNG export | Done |
+| Surgical Overlay & Scanner: guidelines, anatomy lens, basal airway symmetry, profile contours, before/after scanner sweep, mirrored profiles | Done |
 | Unit tests for geometry, all modules, quality gates, comparison and regions | 64 tests |
 
 ## How it works (plain-language overview)

@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { PageHero } from "@/components/ui";
+import ScannerSweep from "@/components/compare/ScannerSweep";
 import { api } from "@/lib/client/api";
 import { getImageLandmarker } from "@/lib/client/mediapipe";
 import { SIMULATION_WATERMARK } from "@/lib/legal";
@@ -38,6 +40,9 @@ function SimulatorInner() {
   const [follow, setFollow] = useState("");
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
+  const [beforeUrl, setBeforeUrl] = useState<string | null>(null);
+  const [afterUrl, setAfterUrl] = useState<string | null>(null);
+  const [showSweep, setShowSweep] = useState(true);
   const imgRef = useRef<HTMLImageElement | null>(null);
 
   const warped = useMemo(() => (mesh ? warpMesh(mesh, sliders) : null), [mesh, sliders]);
@@ -68,13 +73,17 @@ function SimulatorInner() {
     ctx.fillText(SIMULATION_WATERMARK, 18, H - 18);
     ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(cut, 0); ctx.lineTo(cut, H); ctx.stroke();
+    setBeforeUrl(srcCanvas.toDataURL("image/jpeg", 0.86));
+    const afterCanvas = document.createElement("canvas");
+    afterCanvas.width = W; afterCanvas.height = H;
+    afterCanvas.getContext("2d")!.putImageData(out, 0, 0);
+    setAfterUrl(afterCanvas.toDataURL("image/jpeg", 0.86));
   }, [mesh, warped, split]);
 
   useEffect(() => { draw(); }, [draw]);
 
-  async function onFile(file: File) {
+  async function loadFromUrl(url: string) {
     setErr(""); setMsg("");
-    const url = URL.createObjectURL(file);
     const img = new Image();
     img.src = url;
     await img.decode();
@@ -82,8 +91,12 @@ function SimulatorInner() {
     setSrc(url);
     const lm = await getImageLandmarker();
     const face = lm.detect(img).faceLandmarks?.[0];
-    if (!face) { setErr("No face mesh was found in this photo."); setMesh(null); return; }
+    if (!face) { setErr("No face mesh was found in this photo. Try a frontal photo, or open 3D Studio / Surgical Scanner demo modes."); setMesh(null); return; }
     setMesh(face.map((p) => ({ x: p.x * img.naturalWidth, y: p.y * img.naturalHeight })));
+  }
+
+  async function onFile(file: File) {
+    await loadFromUrl(URL.createObjectURL(file));
   }
 
   async function save() {
@@ -100,19 +113,33 @@ function SimulatorInner() {
 
   return (
     <div className="space-y-4">
-      <PageHero title="Plastic surgery simulator" subtitle="Landmark-guided 2D warp for visual counselling. Simulation — visual counselling aid, not a surgical prediction." />
+      <PageHero title="Plastic surgery simulator" subtitle="Landmark-guided 2D warp for visual counselling. Simulation — visual counselling aid, not a surgical prediction."
+        actions={<>
+          <Link className="btn-on-dark" href="/studio-3d">3D studio</Link>
+          <Link className="btn-ghost-dark" href="/scanner">Surgical scanner</Link>
+        </>} />
       <p className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">{SIMULATION_WATERMARK}</p>
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
         <section className="card space-y-3">
-          <label className="btn-secondary inline-flex cursor-pointer">
-            Upload or choose a photo
-            <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) void onFile(f); }} />
-          </label>
+          <div className="flex flex-wrap gap-2">
+            <label className="btn-secondary inline-flex cursor-pointer">
+              Upload or choose a photo
+              <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) void onFile(f); }} />
+            </label>
+            <button type="button" className="btn-secondary" onClick={() => { window.location.href = "/scanner"; }}>Open demo scanner</button>
+            <Link className="btn-secondary" href="/studio-3d">Open demo 3D model</Link>
+          </div>
           {src && <canvas ref={canvasRef} className="w-full rounded-2xl bg-black" />}
           {src && (
             <label className="block text-xs">Before / after split
               <input type="range" min={0} max={100} value={split} onChange={(e) => setSplit(Number(e.target.value))} className="mt-1 w-full" />
             </label>
+          )}
+          {src && beforeUrl && afterUrl && (
+            <div className="space-y-2">
+              <label className="inline-flex items-center gap-2 text-sm"><input type="checkbox" checked={showSweep} onChange={(e) => setShowSweep(e.target.checked)} /> Before / after scanner sweep</label>
+              {showSweep && imgRef.current && <ScannerSweep beforeSrc={beforeUrl} afterSrc={afterUrl} width={imgRef.current.naturalWidth} height={imgRef.current.naturalHeight} />}
+            </div>
           )}
         </section>
         <aside className="card space-y-3">

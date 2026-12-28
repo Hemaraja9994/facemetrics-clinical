@@ -3,9 +3,10 @@
 import { useId, useState } from "react";
 import { imageUrl } from "@/lib/client/api";
 import type { Displacement, Registration } from "@/lib/compare/change";
+import ScannerSweep from "@/components/compare/ScannerSweep";
 
 export interface BAImage { id: string; width: number; height: number }
-export type BAMode = "side" | "slider" | "blend";
+export type BAMode = "side" | "slider" | "blend" | "scan";
 
 /** SVG transform that draws the follow-up photo in the baseline photo's frame. */
 export function alignMatrix(reg: Registration | null): string | undefined {
@@ -103,6 +104,9 @@ export default function BeforeAfter({ a, b, reg, disp = [], labelA, labelB, mode
             <span className="w-16 shrink-0 text-right font-semibold text-ink">After</span></label>
           <figcaption className="text-xs text-muted">Drag across the photo or use the slider. Left of the line: {labelB}. Right: {labelA}.</figcaption>
         </figure>
+      )}
+      {mode === "scan" && (
+        <ScannerSweep beforeSrc={imageUrl(a.id)} afterSrc={imageUrl(b.id)} width={W} height={H} labelA={labelA} labelB={labelB} />
       )}
       {mode === "blend" && (
         <figure className="m-0 mx-auto max-w-2xl">
