@@ -51,6 +51,8 @@ export default function SessionPage() {
           <Link className="btn-on-dark" href={`/sessions/${id}/report`}><FileText className="size-4" aria-hidden />Report and sign-off</Link>
           <Link className="btn-ghost-dark" href={`/sessions/${id}/counselling`}>Counselling sheet</Link>
           <Link className="btn-ghost-dark" href={`/simulator?session=${id}`}>Simulator</Link>
+          <Link className="btn-ghost-dark" href="/studio-3d">3D studio</Link>
+          <Link className="btn-ghost-dark" href="/scanner">Surgical scanner</Link>
           <Link className="btn-ghost-dark" href={`/dynamic?session=${id}`}>Dynamic actions</Link>
           <a className="btn-ghost-dark" href={`/api/sessions/${id}/export`}>Export JSON</a>
         </>}
@@ -157,6 +159,12 @@ function ViewGrid({ sessionId: id, views, images }: { sessionId: string; views: 
                 ) : <div className="view-empty aspect-[4/3]"><ViewGlyph view={v} className="size-12 opacity-60" /><span>Not captured yet</span></div>}
                 <div className="mt-2 flex items-center justify-between gap-2">
                   <Link href={`/sessions/${id}/capture/${v}`} className="link">{last ? "Retake" : "Capture"}</Link>
+                  {last && (
+                    <span className="flex flex-wrap gap-2 text-xs">
+                      <Link className="link" href={`/studio-3d?image=${last.id}`}>3D</Link>
+                      <Link className="link" href={`/scanner?image=${last.id}`}>Scan</Link>
+                    </span>
+                  )}
                   {last && (last.source === "import"
                     ? <span className="badge-import" title={`Taken ${formatDate(last.captured_at)}`}>Imported, retrospective</span>
                     : <span className={`value-pill ${last.quality_passed ? "conf-good" : "conf-mid"}`}>{last.source === "upload" ? "uploaded · " : ""}{last.quality_passed ? "quality passed" : "override"}</span>)}

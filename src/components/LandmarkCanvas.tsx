@@ -22,10 +22,10 @@ export default function LandmarkCanvas(props: {
   src: string; width: number; height: number; landmarks: Landmark[];
   editable?: boolean; placing?: string | null; onPlace?: (p: Point) => void;
   onMove?: (id: string, p: Point) => void; selected?: string | null; onSelect?: (id: string) => void;
-  extra?: React.ReactNode; showLabels?: boolean; showPoints?: boolean;
+  extra?: React.ReactNode; overlay?: React.ReactNode; showLabels?: boolean; showPoints?: boolean;
   measurements?: MeasurementResult[]; showLines?: boolean; activeMeasurement?: string | null; className?: string;
 }) {
-  const { src, width, height, landmarks, editable, placing, onPlace, onMove, selected, onSelect, extra, showLabels = true, showPoints = true, measurements = [], showLines = false, activeMeasurement = null, className = "" } = props;
+  const { src, width, height, landmarks, editable, placing, onPlace, onMove, selected, onSelect, extra, overlay, showLabels = true, showPoints = true, measurements = [], showLines = false, activeMeasurement = null, className = "" } = props;
   const svgRef = useRef<SVGSVGElement>(null);
   const [drag, setDrag] = useState<string | null>(null);
   const shown = useDisplayImage(src);
@@ -77,6 +77,7 @@ export default function LandmarkCanvas(props: {
       {shown.url ? <image href={shown.url} width={width} height={height} preserveAspectRatio="none" /> : (
         <text x={width / 2} y={height / 2} fontSize={Math.max(14, width / 40)} fill="#c4b5fd" textAnchor="middle" dominantBaseline="middle">{shown.failed ? "The photo could not be loaded. Reload the page to try again." : "Loading photo…"}</text>
       )}
+      {overlay}
       <g pointerEvents="none">
         {drawn.map((m) => {
           const pts: (Point | undefined)[] = m.points ?? m.endpoints.map((id) => byId.get(id));
